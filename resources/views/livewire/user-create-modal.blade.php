@@ -1,17 +1,21 @@
-        <div wire:show="showCreateModal" x-transition.opacity.duration.200ms x-transition.scale.duration.200ms
-            class="modal-backdrop-custom">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content shadow-lg bg-white rounded">
-                    <!-- Header -->
-                    <div class="modal-header text-white p-4 bg-primary">
+        <div x-data="{ open: @entangle('showCreateModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
+            class="modal-backdrop-custom" @keydown.escape.window="open && $wire.closeCreateModal()">
+            <div class="modal-dialog modal-dialog-centered"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+                x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                x-transition:leave="transition ease-in duration-150"
+                x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+                <div class="modal-content shadow-lg bg-white rounded app-modal-content">
+                    <div class="modal-header border-0 app-modal-header">
                         <h5 class="modal-title">
                             <i class="fas fa-user-plus me-2"></i> Nouvel utilisateur
                         </h5>
                         <button type="button" class="btn-close btn-close-white" wire:click="closeCreateModal"></button>
                     </div>
 
-                    <!-- Body -->
-                    <div class="modal-body p-4">
+                    <div class="modal-body p-4 app-modal-body">
                         <!-- Name -->
                         <div class="mb-3">
                             <label class="form-label">Nom complet <span class="text-danger">*</span></label>
@@ -83,10 +87,9 @@
                         </div>
                     </div>
 
-                    <!-- Footer -->
-                    <div class="modal-footer p-4">
-                        <button class="btn btn-light me-2" wire:click="closeCreateModal">Annuler</button>
-                        <button class="btn btn-primary" wire:click="createUser" wire:loading.attr="disabled">
+                    <div class="modal-footer app-modal-footer">
+                        <button class="btn btn-outline-secondary me-2" wire:click="closeCreateModal">Annuler</button>
+                        <button class="btn app-modal-primary-btn" wire:click="createUser" wire:loading.attr="disabled">
                             <span wire:loading.remove wire:target="createUser">Créer</span>
                             <span wire:loading wire:target="createUser">
                                 <span class="spinner-border spinner-border-sm me-1" role="status"

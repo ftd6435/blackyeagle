@@ -16,6 +16,8 @@ class PaymentModel extends Model
         'amount_paid',
         'payment_date',
         'payment_method',
+        'is_old_payment',
+        'paid_where',
         'notes',
         'created_by',
         'updated_by',
@@ -24,6 +26,7 @@ class PaymentModel extends Model
     protected $casts = [
         'amount_paid' => 'decimal:2',
         'payment_date' => 'date',
+        'is_old_payment' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];

@@ -466,7 +466,7 @@
                                         <thead class="table-light">
                                             <tr>
                                                 <th class="px-4">Date</th>
-                                                <th>Produit</th>
+                                                <th>Package</th>
                                                 <th>Quantité</th>
                                                 <th>Prix U.</th>
                                                 <th>Total</th>

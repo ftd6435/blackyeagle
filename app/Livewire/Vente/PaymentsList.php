@@ -110,6 +110,8 @@ class PaymentsList extends Component
         $stats = [
             'total_payments' => (clone $statsQuery)->count(),
             'total_amount' => (clone $statsQuery)->sum('amount_paid'),
+            'normal_amount' => (clone $statsQuery)->where('is_old_payment', false)->sum('amount_paid'),
+            'old_amount' => (clone $statsQuery)->where('is_old_payment', true)->sum('amount_paid'),
             'cash' => (clone $statsQuery)->where('payment_method', 'cash')->sum('amount_paid'),
             'mobile_money' => (clone $statsQuery)->where('payment_method', 'mobile_money')->sum('amount_paid'),
             'bank_transfer' => (clone $statsQuery)->where('payment_method', 'bank_transfer')->sum('amount_paid'),

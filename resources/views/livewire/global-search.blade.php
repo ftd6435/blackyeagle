@@ -102,7 +102,7 @@
                             </a>
                             <a href="/products" class="quick-link-item">
                                 <i class="fas fa-box"></i>
-                                <span>Produits</span>
+                                <span>Packages</span>
                             </a>
                             <a href="/clients" class="quick-link-item">
                                 <i class="fas fa-users"></i>

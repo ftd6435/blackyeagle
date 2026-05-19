@@ -108,8 +108,7 @@
                             </span>
                         @endif
                         @if (auth()->user()?->hasPermission('action.clients.create'))
-                            <button class="btn btn-primary px-4 d-flex align-items-center" wire:click="openCreateModal"
-                                @if (count($availableCodes) == 0) disabled @endif>
+                            <button class="btn btn-primary px-4 d-flex align-items-center" wire:click="openCreateModal">
                                 <i class="fas fa-user-plus me-2"></i>
                                 <span>Inscrire un client</span>
                             </button>
@@ -290,11 +289,11 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">
-                                        Code <span class="text-danger">*</span>
+                                        Code <span class="text-muted small">(optionnel)</span>
                                     </label>
                                     <select class="form-select @error('client_code_id') is-invalid @enderror"
                                         wire:model="client_code_id">
-                                        <option value="">Sélectionner un code</option>
+                                        <option value="">Aucun (assigner plus tard)</option>
                                         @foreach ($availableCodes as $codeItem)
                                             <option value="{{ $codeItem->id }}">{{ $codeItem->code }}</option>
                                         @endforeach

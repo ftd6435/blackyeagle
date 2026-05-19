@@ -274,117 +274,122 @@
     </div>
 
     <!-- Modal -->
-    @if ($showModal)
-        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header bg-primary bg-gradient text-white border-0">
-                        <h5 class="modal-title">
-                            <i class="fas {{ $editMode ? 'fa-edit' : 'fa-plus-circle' }} me-2"></i>
-                            {{ $editMode ? 'Modifier le Type d\'Opération' : 'Nouveau Type d\'Opération' }}
-                        </h5>
-                        <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
-                    </div>
+    <div x-data="{ open: @entangle('showModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
+        class="modal fade" :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closeModal()">
+        <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas {{ $editMode ? 'fa-edit' : 'fa-plus-circle' }} me-2"></i>
+                        {{ $editMode ? 'Modifier le Type d\'Opération' : 'Nouveau Type d\'Opération' }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
+                </div>
 
-                    <div class="modal-body p-4">
-                        <form wire:submit.prevent="save">
-                            <div class="row g-3">
-                                <!-- Name -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">
-                                        Nom de l'Opération <span class="text-danger">*</span>
-                                        <small class="text-muted fw-normal">(ex: Encaissement, Décaissement,
-                                            etc.)</small>
-                                    </label>
-                                    <input type="text" class="form-control @error('name') is-invalid @enderror"
-                                        wire:model="name" placeholder="Ex: Encaissement Vente">
-                                    @error('name')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
+                <div class="modal-body p-4 app-modal-body">
+                    <form wire:submit.prevent="save">
+                        <div class="row g-3">
+                            <!-- Name -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">
+                                    Nom de l'Opération <span class="text-danger">*</span>
+                                    <small class="text-muted fw-normal">(ex: Encaissement, Décaissement,
+                                        etc.)</small>
+                                </label>
+                                <input type="text" class="form-control @error('name') is-invalid @enderror"
+                                    wire:model="name" placeholder="Ex: Encaissement Vente">
+                                @error('name')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
 
-                                <!-- Nature -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">
-                                        Nature de l'Opération <span class="text-danger">*</span>
-                                    </label>
-                                    <div class="row g-3">
-                                        <div class="col-md-6">
-                                            <div class="form-check form-check-inline border rounded p-3 w-100 {{ $nature === '1' ? 'border-success bg-success bg-opacity-10' : '' }}"
+                            <!-- Nature -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">
+                                    Nature de l'Opération <span class="text-danger">*</span>
+                                </label>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="form-check form-check-inline border rounded p-3 w-100 {{ $nature === '1' ? 'border-success bg-success bg-opacity-10' : '' }}"
+                                            style="cursor: pointer;">
+                                            <input class="form-check-input" type="radio" wire:model.live="nature"
+                                                id="nature_entry" value="1">
+                                            <label class="form-check-label w-100" for="nature_entry"
                                                 style="cursor: pointer;">
-                                                <input class="form-check-input" type="radio"
-                                                    wire:model.live="nature" id="nature_entry" value="1">
-                                                <label class="form-check-label w-100" for="nature_entry"
-                                                    style="cursor: pointer;">
-                                                    <div class="d-flex align-items-center">
-                                                        <div class="bg-success bg-opacity-10 rounded-circle p-2 me-2">
-                                                            <i class="fas fa-arrow-down text-success fa-lg"></i>
-                                                        </div>
-                                                        <div>
-                                                            <div class="fw-semibold text-success">Entrée</div>
-                                                            <small class="text-muted">Encaissement / Crédit</small>
-                                                        </div>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="bg-success bg-opacity-10 rounded-circle p-2 me-2">
+                                                        <i class="fas fa-arrow-down text-success fa-lg"></i>
                                                     </div>
-                                                </label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="form-check form-check-inline border rounded p-3 w-100 {{ $nature === '0' ? 'border-danger bg-danger bg-opacity-10' : '' }}"
-                                                style="cursor: pointer;">
-                                                <input class="form-check-input" type="radio"
-                                                    wire:model.live="nature" id="nature_exit" value="0">
-                                                <label class="form-check-label w-100" for="nature_exit"
-                                                    style="cursor: pointer;">
-                                                    <div class="d-flex align-items-center">
-                                                        <div class="bg-danger bg-opacity-10 rounded-circle p-2 me-2">
-                                                            <i class="fas fa-arrow-up text-danger fa-lg"></i>
-                                                        </div>
-                                                        <div>
-                                                            <div class="fw-semibold text-danger">Sortie</div>
-                                                            <small class="text-muted">Décaissement / Débit</small>
-                                                        </div>
+                                                    <div>
+                                                        <div class="fw-semibold text-success">Entrée</div>
+                                                        <small class="text-muted">Encaissement / Crédit</small>
                                                     </div>
-                                                </label>
-                                            </div>
+                                                </div>
+                                            </label>
                                         </div>
                                     </div>
-                                    @error('nature')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    <div class="col-md-6">
+                                        <div class="form-check form-check-inline border rounded p-3 w-100 {{ $nature === '0' ? 'border-danger bg-danger bg-opacity-10' : '' }}"
+                                            style="cursor: pointer;">
+                                            <input class="form-check-input" type="radio" wire:model.live="nature"
+                                                id="nature_exit" value="0">
+                                            <label class="form-check-label w-100" for="nature_exit"
+                                                style="cursor: pointer;">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="bg-danger bg-opacity-10 rounded-circle p-2 me-2">
+                                                        <i class="fas fa-arrow-up text-danger fa-lg"></i>
+                                                    </div>
+                                                    <div>
+                                                        <div class="fw-semibold text-danger">Sortie</div>
+                                                        <small class="text-muted">Décaissement / Débit</small>
+                                                    </div>
+                                                </div>
+                                            </label>
                                         </div>
-                                    @enderror
+                                    </div>
                                 </div>
-
-                                <!-- Description -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Description</label>
-                                    <textarea class="form-control @error('description') is-invalid @enderror" wire:model="description" rows="3"
-                                        placeholder="Description optionnelle du type d'opération..."></textarea>
-                                    @error('description')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                    <small class="text-muted">Maximum 500 caractères</small>
-                                </div>
+                                @error('nature')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
                             </div>
-                        </form>
-                    </div>
 
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closeModal">
-                            <i class="fas fa-times me-2"></i>Annuler
-                        </button>
-                        <button type="button" class="btn btn-primary" wire:click="save">
-                            <i class="fas fa-save me-2"></i>{{ $editMode ? 'Mettre à jour' : 'Enregistrer' }}
-                        </button>
-                    </div>
+                            <!-- Description -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Description</label>
+                                <textarea class="form-control @error('description') is-invalid @enderror" wire:model="description" rows="3"
+                                    placeholder="Description optionnelle du type d'opération..."></textarea>
+                                @error('description')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                                <small class="text-muted">Maximum 500 caractères</small>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer border-0 app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" wire:click="closeModal">
+                        <i class="fas fa-times me-2"></i>Annuler
+                    </button>
+                    <button type="button" class="btn app-modal-primary-btn" wire:click="save">
+                        <i class="fas fa-save me-2"></i>{{ $editMode ? 'Mettre à jour' : 'Enregistrer' }}
+                    </button>
                 </div>
             </div>
         </div>
-    @endif
+    </div>
 
     <!-- Custom Styles -->
     <style>

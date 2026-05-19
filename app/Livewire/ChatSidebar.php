@@ -9,8 +9,10 @@ class ChatSidebar extends Component
 {
     public function render()
     {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
         $chats = Auth::check()
-            ? Auth::user()->chats()->with('participants')->orderByDesc('chats.last_message_at')->get()
+            ? $user->chats()->with('participants')->orderByDesc('chats.last_message_at')->get()
             : collect();
 
         return view('livewire.chat-sidebar', [

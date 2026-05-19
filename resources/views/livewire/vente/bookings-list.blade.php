@@ -129,7 +129,7 @@
                                     <i class="fas fa-search text-muted"></i>
                                 </span>
                                 <input type="text" wire:model.live.debounce.300ms="search"
-                                    class="form-control border-start-0" placeholder="Rechercher client, produit...">
+                                    class="form-control border-start-0" placeholder="Rechercher client, package...">
                                 @if ($search)
                                     <button class="btn btn-outline-secondary" wire:click="$set('search', '')">
                                         <i class="fas fa-times"></i>
@@ -184,7 +184,7 @@
 
                         <div class="col-md-3">
                             <select wire:model.live="productFilter" class="form-select">
-                                <option value="">Tous les Produits</option>
+                                <option value="">Tous les Packages</option>
                                 @foreach ($products as $product)
                                     <option value="{{ $product->id }}">Niveau {{ $product->level }} -
                                         {{ $product->name }}</option>
@@ -222,7 +222,7 @@
                                 <th>#</th>
                                 <th>Date</th>
                                 <th>Client</th>
-                                <th>Produit</th>
+                                <th>Package</th>
                                 <th>Qté</th>
                                 <th>Prix Unit.</th>
                                 <th>Montant Total</th>

@@ -119,7 +119,7 @@
                             <i class="fas fa-search text-muted"></i>
                         </span>
                         <input type="text" wire:model.live.debounce.300ms="search"
-                            class="form-control border-0 bg-light" placeholder="Rechercher par client ou produit...">
+                            class="form-control border-0 bg-light" placeholder="Rechercher par client ou package...">
                         @if ($search)
                             <button class="btn bg-light border-0" wire:click="$set('search', '')">
                                 <i class="fas fa-times text-muted"></i>
@@ -167,7 +167,7 @@
                                     <tr>
                                         <th>Date</th>
                                         <th>Client</th>
-                                        <th>Produit</th>
+                                        <th>Package</th>
                                         <th>Qté</th>
                                         <th>Prix Unit.</th>
                                         <th>Montant Total</th>
@@ -310,7 +310,7 @@
                                     <tr>
                                         <th>Date</th>
                                         <th>Client</th>
-                                        <th>Produit Réservé</th>
+                                        <th>Package Réservé</th>
                                         <th>Montant Payé</th>
                                         <th>Méthode</th>
                                         <th>Notes</th>
@@ -421,503 +421,636 @@
     </div>
 
     <!-- Booking Modal -->
-    @if ($showBookingModal)
-        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header border-0 pb-0">
-                        <h5 class="modal-title fw-bold">
-                            <i class="fas {{ $editBookingMode ? 'fa-edit' : 'fa-plus' }} text-primary me-2"></i>
-                            {{ $editBookingMode ? 'Modifier la Réservation' : 'Nouvelle Réservation' }}
-                        </h5>
-                        <button type="button" class="btn-close" wire:click="closeBookingModal"></button>
-                    </div>
-
-                    <div class="modal-body px-4 py-4">
-                        <form wire:submit.prevent="saveBooking">
-                            <div class="row g-3">
-                                <!-- Client -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Client <span
-                                            class="text-danger">*</span></label>
-                                    <select class="form-select @error('client_id') is-invalid @enderror"
-                                        wire:model="client_id">
-                                        <option value="">-- Sélectionner un client --</option>
-                                        @foreach ($clients as $client)
-                                            <option value="{{ $client->id }}">{{ $client->first_name }}
-                                                {{ $client->last_name }} ({{ $client->code }})</option>
-                                        @endforeach
-                                    </select>
-                                    @error('client_id')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Booking Date -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Date de Réservation <span
-                                            class="text-danger">*</span></label>
-                                    <input type="date"
-                                        class="form-control @error('booking_date') is-invalid @enderror"
-                                        wire:model="booking_date">
-                                    @error('booking_date')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Product -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Produit <span
-                                            class="text-danger">*</span></label>
-                                    <select class="form-select @error('product_id') is-invalid @enderror"
-                                        wire:model.live="product_id">
-                                        <option value="">-- Sélectionner un produit --</option>
-                                        @foreach ($products as $product)
-                                            <option value="{{ $product->id }}">Niveau {{ $product->level }} -
-                                                {{ $product->name }}
-                                                ({{ number_format($product->price, 0, ',', ' ') }}
-                                                GNF)
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    @error('product_id')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Quantity and Price -->
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold">Quantité <span
-                                            class="text-danger">*</span></label>
-                                    <input type="number" min="1"
-                                        class="form-control @error('quantity') is-invalid @enderror"
-                                        wire:model.live="quantity">
-                                    @error('quantity')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold">P.Unitaire (GNF) <span
-                                            class="text-danger">*</span></label>
-                                    <input type="number" step="0.01"
-                                        class="form-control @error('price') is-invalid @enderror"
-                                        wire:model.live="price">
-                                    @error('price')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold">Total (GNF)</label>
-                                    <input type="text" class="form-control bg-light"
-                                        value="{{ $total_amount ? number_format((float) $total_amount, 0, ',', ' ') : '0' }}"
-                                        readonly>
-                                </div>
-
-                                <!-- Status -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Statut de la Réservation</label>
-                                    @if ($bookingHasPayments)
-                                        <div class="alert alert-warning mb-2 small">
-                                            <i class="fas fa-info-circle me-2"></i>
-                                            Cette réservation a des paiements. Le statut ne peut pas être modifié en
-                                            "Annulée".
-                                        </div>
-                                    @endif
-                                    <select class="form-select @error('booking_status') is-invalid @enderror"
-                                        wire:model="booking_status">
-                                        <option value="pending">En attente</option>
-                                        <option value="confirmed">Confirmée</option>
-                                        @if (!$bookingHasPayments)
-                                            <option value="cancelled">Annulée</option>
-                                        @endif
-                                    </select>
-                                    @error('booking_status')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closeBookingModal">
-                            <i class="fas fa-times me-1"></i> Annuler
-                        </button>
-                        <button type="button" class="btn btn-primary" wire:click="saveBooking"
-                            wire:loading.attr="disabled">
-                            <span wire:loading.remove wire:target="saveBooking">
-                                <i class="fas {{ $editBookingMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
-                                {{ $editBookingMode ? 'Enregistrer' : 'Créer' }}
-                            </span>
-                            <span wire:loading wire:target="saveBooking">
-                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                                Traitement...
-                            </span>
-                        </button>
-                    </div>
+    <div x-data="{ open: @entangle('showBookingModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms class="modal fade"
+        :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closeBookingModal()">
+        <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas {{ $editBookingMode ? 'fa-edit' : 'fa-plus' }} text-primary me-2"></i>
+                        {{ $editBookingMode ? 'Modifier la Réservation' : 'Nouvelle Réservation' }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" wire:click="closeBookingModal"></button>
                 </div>
-            </div>
-        </div>
-    @endif
 
-    <!-- Payment Modal -->
-    @if ($showPaymentModal)
-        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header border-0 pb-0">
-                        <h5 class="modal-title fw-bold">
-                            <i
-                                class="fas {{ $editPaymentMode ? 'fa-edit' : 'fa-dollar-sign' }} text-success me-2"></i>
-                            {{ $editPaymentMode ? 'Modifier le Paiement' : 'Enregistrer un Paiement' }}
-                        </h5>
-                        <button type="button" class="btn-close" wire:click="closePaymentModal"></button>
-                    </div>
-
-                    <div class="modal-body px-4 py-4">
-                        <form wire:submit.prevent="savePayment">
-                            <div class="row g-3">
-                                <!-- Client Selection -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Client <span
-                                            class="text-danger">*</span></label>
-                                    <select class="form-select @error('client_id_for_payment') is-invalid @enderror"
-                                        wire:model.live="client_id_for_payment">
-                                        <option value="">-- Sélectionner un client --</option>
-                                        @foreach ($clients as $client)
-                                            <option value="{{ $client->id }}">{{ $client->first_name }}
-                                                {{ $client->last_name }} ({{ $client->code }})</option>
-                                        @endforeach
-                                    </select>
-                                    @error('client_id_for_payment')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Booking Selection -->
-                                @if ($client_id_for_payment)
-                                    <div class="col-12">
-                                        <label class="form-label fw-semibold">Réservation <span
-                                                class="text-danger">*</span></label>
-                                        <select
-                                            class="form-select @error('booking_id_for_payment') is-invalid @enderror"
-                                            wire:model="booking_id_for_payment">
-                                            <option value="">-- Sélectionner une réservation --</option>
-                                            @forelse ($pendingBookings as $booking)
-                                                <option value="{{ $booking->id }}">
-                                                    #{{ $booking->id }} - {{ $booking->product->name }}
-                                                    ({{ number_format($booking->total_amount, 0, ',', ' ') }} GNF)
-                                                    - Payé:
-                                                    {{ number_format($booking->net_paid, 0, ',', ' ') }}
-                                                    GNF
-                                                    - Reste:
-                                                    {{ number_format($booking->balance_due, 0, ',', ' ') }}
-                                                    GNF
-                                                </option>
-                                            @empty
-                                                <option value="" disabled>Aucune réservation en attente pour ce
-                                                    client</option>
-                                            @endforelse
-                                        </select>
-                                        @error('booking_id_for_payment')
-                                            <div class="text-danger small mt-1">
-                                                <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                <div class="modal-body px-4 py-4 app-modal-body">
+                    <form wire:submit.prevent="saveBooking">
+                        <div class="row g-3">
+                            <!-- Client -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Client <span
+                                        class="text-danger">*</span></label>
+                                <input type="hidden" wire:model="client_id">
+                                <div class="dropdown w-100">
+                                    <button type="button"
+                                        class="btn w-100 text-start d-flex justify-content-between align-items-center border @error('client_id') border-danger @else border-color @enderror"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                        <span class="text-truncate">
+                                            @php
+                                                $selectedBookingClient = $client_id
+                                                    ? $bookingClientOptions->firstWhere('id', (int) $client_id)
+                                                    : null;
+                                            @endphp
+                                            {{ $selectedBookingClient ? $selectedBookingClient->first_name . ' ' . $selectedBookingClient->last_name . ' (' . ($selectedBookingClient->code ?: '—') . ')' : '— Sélectionner un client —' }}
+                                        </span>
+                                        <i class="fas fa-chevron-down text-muted ms-2"></i>
+                                    </button>
+                                    <div class="dropdown-menu w-100 p-2 client-select-menu">
+                                        <div class="client-select-search keep-open">
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text bg-white">
+                                                    <i class="fas fa-search text-muted"></i>
+                                                </span>
+                                                <input type="search" class="form-control"
+                                                    placeholder="Rechercher..."
+                                                    wire:model.live.debounce.300ms="bookingClientSearch">
                                             </div>
-                                        @enderror
+                                        </div>
+                                        <div class="client-select-list">
+                                            @foreach ($bookingClientOptions as $client)
+                                                <button type="button" class="dropdown-item text-truncate"
+                                                    wire:click="$set('client_id', '{{ $client->id }}')">
+                                                    {{ $client->first_name }} {{ $client->last_name }}
+                                                    ({{ $client->code ?: '—' }})
+                                                </button>
+                                            @endforeach
+                                        </div>
                                     </div>
+                                </div>
+                                @error('client_id')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
 
-                                    <!-- Display remaining amount for selected booking -->
-                                    @if ($booking_id_for_payment)
-                                        @php
-                                            $selectedBooking = $pendingBookings->firstWhere(
-                                                'id',
-                                                $booking_id_for_payment,
-                                            );
-                                            if ($selectedBooking) {
-                                                $totalPaidForBooking = $selectedBooking->net_paid;
-                                                $remainingForBooking =
-                                                    $selectedBooking->total_amount - $totalPaidForBooking;
-                                            }
-                                        @endphp
-                                        @if (isset($remainingForBooking))
-                                            <div class="col-12">
-                                                <div class="alert alert-info mb-0">
-                                                    <div class="row text-center">
-                                                        <div class="col-4">
-                                                            <small class="text-muted d-block">Total</small>
-                                                            <strong>{{ number_format($selectedBooking->total_amount, 0, ',', ' ') }}
-                                                                GNF</strong>
-                                                        </div>
-                                                        <div class="col-4">
-                                                            <small class="text-muted d-block">Déjà Payé</small>
-                                                            <strong
-                                                                class="text-success">{{ number_format($totalPaidForBooking, 0, ',', ' ') }}
-                                                                GNF</strong>
-                                                        </div>
-                                                        <div class="col-4">
-                                                            <small class="text-muted d-block">Reste à Payer</small>
-                                                            <strong
-                                                                class="text-warning">{{ number_format($remainingForBooking, 0, ',', ' ') }}
-                                                                GNF</strong>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        @endif
-                                    @endif
-                                @else
-                                    <div class="col-12">
-                                        <div class="alert alert-info mb-0">
-                                            <i class="fas fa-info-circle me-2"></i>
-                                            Veuillez d'abord sélectionner un client pour voir ses réservations en
-                                            attente.
-                                        </div>
+                            <!-- Booking Date -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Date de Réservation <span
+                                        class="text-danger">*</span></label>
+                                <input type="date" class="form-control @error('booking_date') is-invalid @enderror"
+                                    wire:model="booking_date">
+                                @error('booking_date')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Product -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Package <span
+                                        class="text-danger">*</span></label>
+                                <select class="form-select @error('product_id') is-invalid @enderror"
+                                    wire:model.live="product_id">
+                                    <option value="">-- Sélectionner un package --</option>
+                                    @foreach ($products as $product)
+                                        <option value="{{ $product->id }}">Niveau {{ $product->level }} -
+                                            {{ $product->name }}
+                                            ({{ number_format($product->price, 0, ',', ' ') }}
+                                            GNF)
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('product_id')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Quantity and Price -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Quantité <span
+                                        class="text-danger">*</span></label>
+                                <input type="number" min="1"
+                                    class="form-control @error('quantity') is-invalid @enderror"
+                                    wire:model.live="quantity">
+                                @error('quantity')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">P.Unitaire (GNF) <span
+                                        class="text-danger">*</span></label>
+                                <input type="number" step="0.01"
+                                    class="form-control @error('price') is-invalid @enderror" wire:model.live="price">
+                                @error('price')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Total (GNF)</label>
+                                <input type="text" class="form-control bg-light"
+                                    value="{{ $total_amount ? number_format((float) $total_amount, 0, ',', ' ') : '0' }}"
+                                    readonly>
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Statut de la Réservation</label>
+                                @if ($bookingHasPayments)
+                                    <div class="alert alert-warning mb-2 small">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Cette réservation a des paiements. Le statut ne peut pas être modifié en
+                                        "Annulée".
                                     </div>
                                 @endif
-
-                                <!-- Amount and Date -->
-                                <div class="col-md-6" x-data="{
-                                    formattedAmount: '',
-                                    formatAmount(value) {
-                                        let num = value.replace(/\D/g, '');
-                                        if (num === '') return '';
-                                        return new Intl.NumberFormat('fr-FR').format(num);
-                                    },
-                                    updateAmount() {
-                                        let num = this.formattedAmount.replace(/\s/g, '');
-                                        $wire.set('amount_paid', num);
-                                    },
-                                    init() {
-                                        // Initialize with Livewire value
-                                        this.$nextTick(() => {
-                                            if ($wire.amount_paid) {
-                                                const intValue = Math.floor(parseFloat($wire.amount_paid));
-                                                this.formattedAmount = this.formatAmount(intValue.toString());
-                                            }
-                                        });
-                                    }
-                                }">
-                                    <label class="form-label fw-semibold">Montant Payé (GNF) <span
-                                            class="text-danger">*</span></label>
-                                    <input type="text"
-                                        class="form-control @error('amount_paid') is-invalid @enderror"
-                                        x-model="formattedAmount"
-                                        @input="formattedAmount = formatAmount($event.target.value); updateAmount()"
-                                        placeholder="Ex: 50 000">
-                                    @error('amount_paid')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Date de Paiement <span
-                                            class="text-danger">*</span></label>
-                                    <input type="date"
-                                        class="form-control @error('payment_date') is-invalid @enderror"
-                                        wire:model="payment_date">
-                                    @error('payment_date')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Payment Method -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Méthode de Paiement <span
-                                            class="text-danger">*</span></label>
-                                    <select class="form-select @error('payment_method') is-invalid @enderror"
-                                        wire:model="payment_method">
-                                        <option value="cash">Espèces</option>
-                                        <option value="mobile_money">Mobile Money</option>
-                                        <option value="bank_transfer">Virement Bancaire</option>
-                                        <option value="other">Autre</option>
-                                    </select>
-                                    @error('payment_method')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Notes -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Notes</label>
-                                    <textarea class="form-control @error('notes') is-invalid @enderror" wire:model="notes" rows="3"
-                                        placeholder="Notes supplémentaires..."></textarea>
-                                    @error('notes')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
+                                <select class="form-select @error('booking_status') is-invalid @enderror"
+                                    wire:model="booking_status">
+                                    <option value="pending">En attente</option>
+                                    <option value="confirmed">Confirmée</option>
+                                    @if (!$bookingHasPayments)
+                                        <option value="cancelled">Annulée</option>
+                                    @endif
+                                </select>
+                                @error('booking_status')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
                             </div>
-                        </form>
-                    </div>
+                        </div>
+                    </form>
+                </div>
 
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closePaymentModal">
-                            <i class="fas fa-times me-1"></i> Annuler
-                        </button>
-                        <button type="button" class="btn btn-success" wire:click="savePayment"
-                            wire:loading.attr="disabled">
-                            <span wire:loading.remove wire:target="savePayment">
-                                <i class="fas {{ $editPaymentMode ? 'fa-save' : 'fa-dollar-sign' }} me-1"></i>
-                                {{ $editPaymentMode ? 'Enregistrer' : 'Enregistrer Paiement' }}
-                            </span>
-                            <span wire:loading wire:target="savePayment">
-                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                                Traitement...
-                            </span>
-                        </button>
-                    </div>
+                <div class="modal-footer border-0 app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" wire:click="closeBookingModal">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </button>
+                    <button type="button" class="btn app-modal-primary-btn" wire:click="saveBooking"
+                        wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="saveBooking">
+                            <i class="fas {{ $editBookingMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
+                            {{ $editBookingMode ? 'Enregistrer' : 'Créer' }}
+                        </span>
+                        <span wire:loading wire:target="saveBooking">
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            Traitement...
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
-    @endif
+    </div>
 
-    <!-- Refund Modal -->
-    @if ($showRefundModal)
-        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header border-0 pb-0">
-                        <h5 class="modal-title fw-bold">
-                            <i class="fas fa-undo text-danger me-2"></i>Rembourser un client
-                        </h5>
-                        <button type="button" class="btn-close" wire:click="closeRefundModal"></button>
-                    </div>
+    <!-- Payment Modal -->
+    <div x-data="{ open: @entangle('showPaymentModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms class="modal fade"
+        :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closePaymentModal()">
+        <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas {{ $editPaymentMode ? 'fa-edit' : 'fa-dollar-sign' }} text-success me-2"></i>
+                        {{ $editPaymentMode ? 'Modifier le Paiement' : 'Enregistrer un Paiement' }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" wire:click="closePaymentModal"></button>
+                </div>
 
-                    <div class="modal-body px-4 py-4">
-                        @php
-                            $refundBooking = $bookings->firstWhere('id', (int) $refund_booking_id);
-                        @endphp
-
-                        @if ($refundBooking)
-                            <div class="alert alert-light border mb-3">
-                                <div class="d-flex justify-content-between flex-wrap gap-2">
-                                    <div>
-                                        <div class="fw-semibold">Réservation #{{ $refundBooking->id }}</div>
-                                        <small class="text-muted">{{ $refundBooking->client->first_name }}
-                                            {{ $refundBooking->client->last_name }} ” {{ $refundBooking->product->name }}</small>
-                                    </div>
-                                    <div class="text-end">
-                                        <small class="text-muted d-block">Paiement</small>
-                                        <div class="fw-bold text-success">
-                                            {{ number_format($refundBooking->net_paid, 0, ',', ' ') }} GNF
+                <div class="modal-body px-4 py-4 app-modal-body">
+                    <form wire:submit.prevent="savePayment">
+                        <div class="row g-3">
+                            <!-- Client Selection -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Client <span
+                                        class="text-danger">*</span></label>
+                                <input type="hidden" wire:model="client_id_for_payment">
+                                <div class="dropdown w-100">
+                                    <button type="button"
+                                        class="btn w-100 text-start d-flex justify-content-between align-items-center border @error('client_id_for_payment') border-danger @else border-color @enderror"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                        <span class="text-truncate">
+                                            @php
+                                                $selectedPaymentClient = $client_id_for_payment
+                                                    ? $paymentClientOptions->firstWhere(
+                                                        'id',
+                                                        (int) $client_id_for_payment,
+                                                    )
+                                                    : null;
+                                            @endphp
+                                            {{ $selectedPaymentClient ? $selectedPaymentClient->first_name . ' ' . $selectedPaymentClient->last_name . ' (' . ($selectedPaymentClient->code ?: '—') . ')' : '— Sélectionner un client —' }}
+                                        </span>
+                                        <i class="fas fa-chevron-down text-muted ms-2"></i>
+                                    </button>
+                                    <div class="dropdown-menu w-100 p-2 client-select-menu">
+                                        <div class="client-select-search keep-open">
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text bg-white">
+                                                    <i class="fas fa-search text-muted"></i>
+                                                </span>
+                                                <input type="search" class="form-control"
+                                                    placeholder="Rechercher..."
+                                                    wire:model.live.debounce.300ms="paymentClientSearch">
+                                            </div>
+                                        </div>
+                                        <div class="client-select-list">
+                                            @foreach ($paymentClientOptions as $client)
+                                                <button type="button" class="dropdown-item text-truncate"
+                                                    wire:click="$set('client_id_for_payment', '{{ $client->id }}')">
+                                                    {{ $client->first_name }} {{ $client->last_name }}
+                                                    ({{ $client->code ?: '—' }})
+                                                </button>
+                                            @endforeach
                                         </div>
                                     </div>
                                 </div>
+                                @error('client_id_for_payment')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
                             </div>
-                        @endif
 
-                        <form wire:submit.prevent="saveRefund">
-                            <div class="row g-3">
+                            <!-- Booking Selection -->
+                            @if ($client_id_for_payment)
                                 <div class="col-12">
                                     <label class="form-label fw-semibold">Réservation <span
                                             class="text-danger">*</span></label>
-                                    <input type="text"
-                                        class="form-control @error('refund_booking_id') is-invalid @enderror"
-                                        wire:model="refund_booking_id" readonly>
-                                    @error('refund_booking_id')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Montant à Rembourser (GNF) <span
-                                            class="text-danger">*</span></label>
-                                    <input type="number" min="0.01" step="0.01"
-                                        class="form-control @error('refund_amount') is-invalid @enderror"
-                                        wire:model="refund_amount" placeholder="Ex: 50000">
-                                    @error('refund_amount')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Date de Remboursement <span
-                                            class="text-danger">*</span></label>
-                                    <input type="date"
-                                        class="form-control @error('refund_date') is-invalid @enderror"
-                                        wire:model="refund_date">
-                                    @error('refund_date')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Méthode de Remboursement <span
-                                            class="text-danger">*</span></label>
-                                    <select class="form-select @error('refund_method') is-invalid @enderror"
-                                        wire:model="refund_method">
-                                        <option value="cash">Espèces</option>
-                                        <option value="mobile_money">Mobile Money</option>
-                                        <option value="bank_transfer">Virement Bancaire</option>
-                                        <option value="other">Autre</option>
+                                    <select class="form-select @error('booking_id_for_payment') is-invalid @enderror"
+                                        wire:model="booking_id_for_payment">
+                                        <option value="">-- Sélectionner une réservation --</option>
+                                        @forelse ($pendingBookings as $booking)
+                                            <option value="{{ $booking->id }}">
+                                                #{{ $booking->id }} - {{ $booking->product->name }}
+                                                ({{ number_format($booking->total_amount, 0, ',', ' ') }} GNF)
+                                                - Payé:
+                                                {{ number_format($booking->net_paid, 0, ',', ' ') }}
+                                                GNF
+                                                - Reste:
+                                                {{ number_format($booking->balance_due, 0, ',', ' ') }}
+                                                GNF
+                                            </option>
+                                        @empty
+                                            <option value="" disabled>Aucune réservation en attente pour ce
+                                                client</option>
+                                        @endforelse
                                     </select>
-                                    @error('refund_method')
+                                    @error('booking_id_for_payment')
                                         <div class="text-danger small mt-1">
                                             <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
                                         </div>
                                     @enderror
                                 </div>
 
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Raison</label>
-                                    <textarea class="form-control @error('refund_reason') is-invalid @enderror" wire:model="refund_reason" rows="3"
-                                        placeholder="Motif du remboursement..."></textarea>
-                                    @error('refund_reason')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                <!-- Display remaining amount for selected booking -->
+                                @if ($booking_id_for_payment)
+                                    @php
+                                        $selectedBooking = $pendingBookings->firstWhere('id', $booking_id_for_payment);
+                                        if ($selectedBooking) {
+                                            $totalPaidForBooking = $selectedBooking->net_paid;
+                                            $remainingForBooking =
+                                                $selectedBooking->total_amount - $totalPaidForBooking;
+                                        }
+                                    @endphp
+                                    @if (isset($remainingForBooking))
+                                        <div class="col-12">
+                                            <div class="alert alert-info mb-0">
+                                                <div class="row text-center">
+                                                    <div class="col-4">
+                                                        <small class="text-muted d-block">Total</small>
+                                                        <strong>{{ number_format($selectedBooking->total_amount, 0, ',', ' ') }}
+                                                            GNF</strong>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <small class="text-muted d-block">Déjà Payé</small>
+                                                        <strong
+                                                            class="text-success">{{ number_format($totalPaidForBooking, 0, ',', ' ') }}
+                                                            GNF</strong>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <small class="text-muted d-block">Reste à Payer</small>
+                                                        <strong
+                                                            class="text-warning">{{ number_format($remainingForBooking, 0, ',', ' ') }}
+                                                            GNF</strong>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
-                                    @enderror
+                                    @endif
+                                @endif
+                            @else
+                                <div class="col-12">
+                                    <div class="alert alert-info mb-0">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Veuillez d'abord sélectionner un client pour voir ses réservations en
+                                        attente.
+                                    </div>
+                                </div>
+                            @endif
+
+                            <!-- Amount and Date -->
+                            <div class="col-md-6" x-data="{
+                                formattedAmount: '',
+                                formatAmount(value) {
+                                    let num = value.replace(/\D/g, '');
+                                    if (num === '') return '';
+                                    return new Intl.NumberFormat('fr-FR').format(num);
+                                },
+                                updateAmount() {
+                                    let num = this.formattedAmount.replace(/\s/g, '');
+                                    $wire.set('amount_paid', num);
+                                },
+                                init() {
+                                    // Initialize with Livewire value
+                                    this.$nextTick(() => {
+                                        if ($wire.amount_paid) {
+                                            const intValue = Math.floor(parseFloat($wire.amount_paid));
+                                            this.formattedAmount = this.formatAmount(intValue.toString());
+                                        }
+                                    });
+                                }
+                            }">
+                                <label class="form-label fw-semibold">Montant Payé (GNF) <span
+                                        class="text-danger">*</span></label>
+                                <input type="text" class="form-control @error('amount_paid') is-invalid @enderror"
+                                    x-model="formattedAmount"
+                                    @input="formattedAmount = formatAmount($event.target.value); updateAmount()"
+                                    placeholder="Ex: 50 000">
+                                @error('amount_paid')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Date de Paiement <span
+                                        class="text-danger">*</span></label>
+                                <input type="date" class="form-control @error('payment_date') is-invalid @enderror"
+                                    wire:model="payment_date">
+                                @error('payment_date')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Payment Method -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Méthode de Paiement <span
+                                        class="text-danger">*</span></label>
+                                <select class="form-select @error('payment_method') is-invalid @enderror"
+                                    wire:model="payment_method">
+                                    <option value="cash">Espèces</option>
+                                    <option value="mobile_money">Mobile Money</option>
+                                    <option value="bank_transfer">Virement Bancaire</option>
+                                    <option value="other">Autre</option>
+                                </select>
+                                @error('payment_method')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Ancien paiement ?</label>
+                                <div class="form-check form-switch mt-2">
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        id="is_old_payment_switch" wire:model.live="is_old_payment">
+                                    <label class="form-check-label" for="is_old_payment_switch">
+                                        Oui
+                                    </label>
                                 </div>
                             </div>
-                        </form>
-                    </div>
 
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closeRefundModal">
-                            <i class="fas fa-times me-1"></i> Annuler
-                        </button>
-                        <button type="button" class="btn btn-danger" wire:click="saveRefund"
-                            wire:loading.attr="disabled">
-                            <span wire:loading.remove wire:target="saveRefund">
-                                <i class="fas fa-undo me-1"></i> Rembourser
-                            </span>
-                            <span wire:loading wire:target="saveRefund">
-                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                                Traitement...
-                            </span>
-                        </button>
-                    </div>
+                            @if ($is_old_payment)
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Payé où ? <span
+                                            class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('paid_where') is-invalid @enderror"
+                                        wire:model="paid_where" placeholder="Ex: Avant / Au bureau / Autre">
+                                    @error('paid_where')
+                                        <div class="text-danger small mt-1">
+                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                        </div>
+                                    @enderror
+                                </div>
+                            @endif
+
+                            <!-- Notes -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Notes</label>
+                                <textarea class="form-control @error('notes') is-invalid @enderror" wire:model="notes" rows="3"
+                                    placeholder="Notes supplémentaires..."></textarea>
+                                @error('notes')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer border-0 app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" wire:click="closePaymentModal">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </button>
+                    <button type="button" class="btn app-modal-primary-btn" wire:click="savePayment"
+                        wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="savePayment">
+                            <i class="fas {{ $editPaymentMode ? 'fa-save' : 'fa-dollar-sign' }} me-1"></i>
+                            {{ $editPaymentMode ? 'Enregistrer' : 'Enregistrer Paiement' }}
+                        </span>
+                        <span wire:loading wire:target="savePayment">
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            Traitement...
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
-    @endif
+    </div>
+
+    <!-- Refund Modal -->
+    <div x-data="{ open: @entangle('showRefundModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms class="modal fade"
+        :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closeRefundModal()">
+        <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas fa-undo text-danger me-2"></i>Rembourser un client
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" wire:click="closeRefundModal"></button>
+                </div>
+
+                <div class="modal-body px-4 py-4 app-modal-body">
+                    @php
+                        $refundBooking = $bookings->firstWhere('id', (int) $refund_booking_id);
+                    @endphp
+
+                    @if ($refundBooking)
+                        <div class="alert alert-light border mb-3">
+                            <div class="d-flex justify-content-between flex-wrap gap-2">
+                                <div>
+                                    <div class="fw-semibold">Réservation #{{ $refundBooking->id }}</div>
+                                    <small class="text-muted">{{ $refundBooking->client->first_name }}
+                                        {{ $refundBooking->client->last_name }} ”
+                                        {{ $refundBooking->product->name }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted d-block">Paiement</small>
+                                    <div class="fw-bold text-success">
+                                        {{ number_format($refundBooking->net_paid, 0, ',', ' ') }} GNF
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
+                    <form wire:submit.prevent="saveRefund">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Réservation <span
+                                        class="text-danger">*</span></label>
+                                <input type="text"
+                                    class="form-control @error('refund_booking_id') is-invalid @enderror"
+                                    wire:model="refund_booking_id" readonly>
+                                @error('refund_booking_id')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Montant à Rembourser (GNF) <span
+                                        class="text-danger">*</span></label>
+                                <input type="number" min="0.01" step="0.01"
+                                    class="form-control @error('refund_amount') is-invalid @enderror"
+                                    wire:model="refund_amount" placeholder="Ex: 50000">
+                                @error('refund_amount')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Date de Remboursement <span
+                                        class="text-danger">*</span></label>
+                                <input type="date" class="form-control @error('refund_date') is-invalid @enderror"
+                                    wire:model="refund_date">
+                                @error('refund_date')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Méthode de Remboursement <span
+                                        class="text-danger">*</span></label>
+                                <select class="form-select @error('refund_method') is-invalid @enderror"
+                                    wire:model="refund_method">
+                                    <option value="cash">Espèces</option>
+                                    <option value="mobile_money">Mobile Money</option>
+                                    <option value="bank_transfer">Virement Bancaire</option>
+                                    <option value="other">Autre</option>
+                                </select>
+                                @error('refund_method')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Raison</label>
+                                <textarea class="form-control @error('refund_reason') is-invalid @enderror" wire:model="refund_reason"
+                                    rows="3" placeholder="Motif du remboursement..."></textarea>
+                                @error('refund_reason')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer border-0 app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" wire:click="closeRefundModal">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </button>
+                    <button type="button" class="btn app-modal-primary-btn" wire:click="saveRefund"
+                        wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="saveRefund">
+                            <i class="fas fa-undo me-1"></i> Rembourser
+                        </span>
+                        <span wire:loading wire:target="saveRefund">
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            Traitement...
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .client-select-menu {
+            border-radius: 14px;
+            border: 1px solid rgba(17, 24, 39, 0.08);
+            box-shadow: 0 18px 40px rgba(17, 24, 39, 0.14);
+        }
+
+        .client-select-search {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #fff;
+            padding-bottom: 8px;
+        }
+
+        .client-select-list {
+            max-height: 260px;
+            overflow-y: auto;
+        }
+    </style>
+
+    @script
+        <script>
+            if (!window.__keepOpenDropdownInit) {
+                window.__keepOpenDropdownInit = true;
+
+                document.addEventListener('click', (e) => {
+                    if (e.target && e.target.closest && e.target.closest('.keep-open')) {
+                        e.stopPropagation();
+                    }
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.target && e.target.closest && e.target.closest('.keep-open')) {
+                        e.stopPropagation();
+                    }
+                });
+            }
+        </script>
+    @endscript
 </div>

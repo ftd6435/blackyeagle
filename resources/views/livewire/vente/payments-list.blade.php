@@ -43,54 +43,26 @@
             </div>
         </div>
 
-        <!-- Cash -->
-        <div class="col-xl-2 col-lg-4 col-md-4">
+        <!-- Normal payment vs Ancien payment -->
+        <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="card border-0 shadow-sm h-100 hover-lift">
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between mb-3">
                         <div>
-                            <p class="text-muted mb-1 small">Espèces</p>
-                            <h5 class="mb-0 fw-bold text-success">{{ number_format($stats['cash'], 0, ',', ' ') }}</h5>
+                            <p class="text-muted mb-1 small">Normal vs Ancien</p>
+                            <div class="fw-bold text-success">
+                                Normal: {{ number_format($stats['normal_amount'], 0, ',', ' ') }} GNF
+                            </div>
+                            <div class="fw-bold text-warning">
+                                Ancien: {{ number_format($stats['old_amount'], 0, ',', ' ') }} GNF
+                            </div>
                         </div>
-                        <div class="bg-success bg-opacity-10 rounded-3 p-2">
-                            <i class="fas fa-money-bill fa-lg text-success"></i>
+                        <div class="bg-warning bg-opacity-10 rounded-3 p-3">
+                            <i class="fas fa-layer-group fa-2x text-warning"></i>
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Mobile Money -->
-        <div class="col-xl-2 col-lg-4 col-md-4">
-            <div class="card border-0 shadow-sm h-100 hover-lift">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div>
-                            <p class="text-muted mb-1 small">Mobile Money</p>
-                            <h5 class="mb-0 fw-bold text-primary">
-                                {{ number_format($stats['mobile_money'], 0, ',', ' ') }}</h5>
-                        </div>
-                        <div class="bg-primary bg-opacity-10 rounded-3 p-2">
-                            <i class="fas fa-mobile-alt fa-lg text-primary"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Bank Transfer -->
-        <div class="col-xl-2 col-lg-4 col-md-4">
-            <div class="card border-0 shadow-sm h-100 hover-lift">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div>
-                            <p class="text-muted mb-1 small">Virement</p>
-                            <h5 class="mb-0 fw-bold" style="color: #0dcaf0;">
-                                {{ number_format($stats['bank_transfer'], 0, ',', ' ') }}</h5>
-                        </div>
-                        <div class="bg-info bg-opacity-10 rounded-3 p-2">
-                            <i class="fas fa-university fa-lg text-info"></i>
-                        </div>
+                    <div class="progress" style="height: 4px;">
+                        <div class="progress-bar bg-warning" role="progressbar" style="width: 100%"></div>
                     </div>
                 </div>
             </div>
@@ -132,7 +104,7 @@
                                 </span>
                                 <input type="text" wire:model.live.debounce.300ms="search"
                                     class="form-control border-start-0"
-                                    placeholder="Rechercher client, produit, notes...">
+                                    placeholder="Rechercher client, package, notes...">
                                 @if ($search)
                                     <button class="btn btn-outline-secondary" wire:click="$set('search', '')">
                                         <i class="fas fa-times"></i>
@@ -207,7 +179,7 @@
                                 <th>#</th>
                                 <th>Date</th>
                                 <th>Client</th>
-                                <th>Produit Réservé</th>
+                                <th>Package Réservé</th>
                                 <th>Montant Payé</th>
                                 <th>Méthode</th>
                                 <th>Réservation</th>
@@ -305,6 +277,35 @@
                         </div>
                     </div>
                 @endif
+
+                <div class="card border-0 shadow-sm mt-4">
+                    <div class="card-body">
+                        @php
+                            $methodLabels = ['Espèces', 'Mobile Money', 'Virement', 'Autre'];
+                            $methodValues = [
+                                (float) ($stats['cash'] ?? 0),
+                                (float) ($stats['mobile_money'] ?? 0),
+                                (float) ($stats['bank_transfer'] ?? 0),
+                                (float) ($stats['other'] ?? 0),
+                            ];
+                        @endphp
+
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div>
+                                <h6 class="fw-bold mb-1">Montant par méthode de paiement</h6>
+                                <div class="text-muted small">Espèces, Mobile Money, Virement, Autre</div>
+                            </div>
+                            <div class="bg-info bg-opacity-10 rounded-3 p-2">
+                                <i class="fas fa-chart-column fa-lg text-info"></i>
+                            </div>
+                        </div>
+
+                        <div style="height: 280px;">
+                            <canvas id="paymentMethodsChart" data-labels='@json($methodLabels)'
+                                data-values='@json($methodValues)'></canvas>
+                        </div>
+                    </div>
+                </div>
             @else
                 <!-- Empty State -->
                 <div class="text-center py-5">

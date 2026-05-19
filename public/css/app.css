@@ -2555,6 +2555,69 @@ select:focus {
     }
 }
 
+.app-modal-content {
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.app-modal-header {
+    flex: 0 0 auto;
+    padding: 1rem 1.25rem;
+    background: var(--primary-gradient);
+    color: #fff;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+}
+
+.app-modal-header .modal-title {
+    color: #fff;
+}
+
+.app-modal-header .text-primary,
+.app-modal-header .text-success,
+.app-modal-header .text-info,
+.app-modal-header .text-warning,
+.app-modal-header .text-danger {
+    color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.app-modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    background: #fff;
+}
+
+.app-modal-footer {
+    flex: 0 0 auto;
+    padding: 0.9rem 1.25rem;
+    background: #D4D3DC;
+    box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.12);
+}
+
+.app-modal-footer .btn {
+    border-radius: 12px;
+    padding: 0.6rem 1.1rem;
+    font-weight: 600;
+}
+
+.app-modal-primary-btn {
+    background: var(--primary-gradient);
+    border: none;
+    color: #fff;
+}
+
+.app-modal-primary-btn:hover,
+.app-modal-primary-btn:focus {
+    background: var(--primary-gradient);
+    color: #fff;
+}
+
+.app-modal-primary-btn:disabled {
+    opacity: 0.65;
+}
+
 @media (max-width: 575.98px) {
     :root {
         --sidebar-width: 100%;

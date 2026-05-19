@@ -256,134 +256,136 @@
     @endif
 
     <!-- Create/Edit Modal -->
-    @if ($showModal)
-        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content border-0 shadow-lg">
-                    <!-- Modal Header -->
-                    <div class="modal-header border-0 pb-0">
-                        <h5 class="modal-title fw-bold">
-                            <i class="fas {{ $editMode ? 'fa-edit' : 'fa-plus' }} text-primary me-2"></i>
-                            {{ $editMode ? 'Modifier le Package' : 'Nouveau Package' }}
-                        </h5>
-                        <button type="button" class="btn-close" wire:click="closeModal"></button>
-                    </div>
+    <div x-data="{ open: @entangle('showModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
+        class="modal fade" :class="{ 'show': open }" tabindex="-1"
+        style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closeModal()">
+        <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas {{ $editMode ? 'fa-edit' : 'fa-plus' }} text-primary me-2"></i>
+                        {{ $editMode ? 'Modifier le Package' : 'Nouveau Package' }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
+                </div>
 
-                    <!-- Modal Body -->
-                    <div class="modal-body px-4 py-4">
-                        <form wire:submit.prevent="save">
-                            <div class="row g-3">
-                                <!-- Package Name -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">
-                                        Nom du Package <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="text" class="form-control @error('name') is-invalid @enderror"
-                                        wire:model="name" placeholder="Ex: Package Débutant">
-                                    @error('name')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Level and Price Row -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">
-                                        Niveau <span class="text-danger">*</span>
-                                    </label>
-                                    <select class="form-select @error('level') is-invalid @enderror"
-                                        wire:model="level">
-                                        @for ($i = 1; $i <= 10; $i++)
-                                            <option value="{{ $i }}">Niveau {{ $i }}</option>
-                                        @endfor
-                                    </select>
-                                    @error('level')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                    <small class="text-muted">
-                                        Niveau 1 = Package de base, niveaux supérieurs = Packages plus chers
-                                    </small>
-                                </div>
-
-                                <div class="col-md-6" x-data="{
-                                    formattedPrice: '',
-                                    formatPrice(value) {
-                                        // Remove non-digit characters
-                                        let num = value.replace(/\D/g, '');
-                                        if (num === '') return '';
-                                        // Format with spaces as thousand separator
-                                        return new Intl.NumberFormat('fr-FR').format(num);
-                                    },
-                                    updatePrice() {
-                                        // Remove formatting and update wire:model
-                                        let num = this.formattedPrice.replace(/\s/g, '');
-                                        $wire.set('price', num);
-                                    }
-                                }" x-init="formattedPrice = $wire.price ? formatPrice($wire.price.toString()) : ''">
-                                    <label class="form-label fw-semibold">
-                                        Prix (GNF) <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="text" class="form-control @error('price') is-invalid @enderror"
-                                        x-model="formattedPrice"
-                                        @input="formattedPrice = formatPrice($event.target.value); updatePrice()"
-                                        placeholder="Ex: 50 000">
-                                    @error('price')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Description -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Description</label>
-                                    <textarea class="form-control @error('description') is-invalid @enderror" wire:model="description" rows="4"
-                                        placeholder="Décrivez le contenu du package..."></textarea>
-                                    @error('description')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Status -->
-                                @if ($editMode)
-                                    <div class="col-12">
-                                        <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" role="switch"
-                                                wire:model="status" id="statusSwitch">
-                                            <label class="form-check-label" for="statusSwitch">
-                                                Package {{ $status ? 'Actif' : 'Inactif' }}
-                                            </label>
-                                        </div>
+                <div class="modal-body px-4 py-4 app-modal-body">
+                    <form wire:submit.prevent="save">
+                        <div class="row g-3">
+                            <!-- Package Name -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">
+                                    Nom du Package <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control @error('name') is-invalid @enderror"
+                                    wire:model="name" placeholder="Ex: Package Débutant">
+                                @error('name')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
                                     </div>
-                                @endif
+                                @enderror
                             </div>
-                        </form>
-                    </div>
 
-                    <!-- Modal Footer -->
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closeModal">
-                            <i class="fas fa-times me-1"></i> Annuler
-                        </button>
-                        <button type="button" class="btn btn-primary" wire:click="save"
-                            wire:loading.attr="disabled">
-                            <span wire:loading.remove wire:target="save">
-                                <i class="fas {{ $editMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
-                                {{ $editMode ? 'Enregistrer' : 'Créer' }}
-                            </span>
-                            <span wire:loading wire:target="save">
-                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                                Enregistrement...
-                            </span>
-                        </button>
-                    </div>
+                            <!-- Level and Price Row -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Niveau <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select @error('level') is-invalid @enderror" wire:model="level">
+                                    @for ($i = 1; $i <= 10; $i++)
+                                        <option value="{{ $i }}">Niveau {{ $i }}</option>
+                                    @endfor
+                                </select>
+                                @error('level')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                                <small class="text-muted">
+                                    Niveau 1 = Package de base, niveaux supérieurs = Packages plus chers
+                                </small>
+                            </div>
+
+                            <div class="col-md-6" x-data="{
+                                formattedPrice: '',
+                                formatPrice(value) {
+                                    // Remove non-digit characters
+                                    let num = value.replace(/\D/g, '');
+                                    if (num === '') return '';
+                                    // Format with spaces as thousand separator
+                                    return new Intl.NumberFormat('fr-FR').format(num);
+                                },
+                                updatePrice() {
+                                    // Remove formatting and update wire:model
+                                    let num = this.formattedPrice.replace(/\s/g, '');
+                                    $wire.set('price', num);
+                                }
+                            }" x-init="formattedPrice = $wire.price ? formatPrice($wire.price.toString()) : ''">
+                                <label class="form-label fw-semibold">
+                                    Prix (GNF) <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control @error('price') is-invalid @enderror"
+                                    x-model="formattedPrice"
+                                    @input="formattedPrice = formatPrice($event.target.value); updatePrice()"
+                                    placeholder="Ex: 50 000">
+                                @error('price')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Description -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Description</label>
+                                <textarea class="form-control @error('description') is-invalid @enderror" wire:model="description" rows="4"
+                                    placeholder="Décrivez le contenu du package..."></textarea>
+                                @error('description')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Status -->
+                            @if ($editMode)
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch"
+                                            wire:model="status" id="statusSwitch">
+                                        <label class="form-check-label" for="statusSwitch">
+                                            Package {{ $status ? 'Actif' : 'Inactif' }}
+                                        </label>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer border-0 app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" wire:click="closeModal">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </button>
+                    <button type="button" class="btn app-modal-primary-btn" wire:click="save"
+                        wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="save">
+                            <i class="fas {{ $editMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
+                            {{ $editMode ? 'Enregistrer' : 'Créer' }}
+                        </span>
+                        <span wire:loading wire:target="save">
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            Enregistrement...
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
-    @endif
+    </div>
 </div>

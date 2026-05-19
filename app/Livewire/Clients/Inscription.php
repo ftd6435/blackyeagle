@@ -34,7 +34,7 @@ class Inscription extends Component
     public $parent_id = null;
 
     protected $rules = [
-        'client_code_id' => 'required|exists:client_codes,id',
+        'client_code_id' => 'nullable|exists:client_codes,id',
         'first_name' => 'required|string|max:255',
         'last_name' => 'required|string|max:255',
         'email' => 'required|email|unique:client_models,email',
@@ -49,7 +49,6 @@ class Inscription extends Component
     ];
 
     protected $messages = [
-        'client_code_id.required' => 'Le code client est obligatoire.',
         'client_code_id.exists' => 'Le code client sélectionné est invalide.',
         'first_name.required' => 'Le prénom est obligatoire.',
         'last_name.required' => 'Le nom est obligatoire.',
@@ -107,17 +106,23 @@ class Inscription extends Component
         try {
             DB::beginTransaction();
 
-            $clientCode = ClientCodeModel::where('id', $this->client_code_id)
-                ->where('assigned_to', Auth::id())
-                ->where('is_used', false)
-                ->first();
+            $code = null;
+            $clientCode = null;
 
-            if (!$clientCode) {
-                $this->dispatch('error', message: 'Code client invalide ou non disponible.');
-                return;
+            if (filled($this->client_code_id)) {
+                $clientCode = ClientCodeModel::where('id', $this->client_code_id)
+                    ->where('assigned_to', Auth::id())
+                    ->where('is_used', false)
+                    ->first();
+
+                if (!$clientCode) {
+                    $this->dispatch('error', message: 'Code client invalide ou non disponible.');
+                    DB::rollBack();
+                    return;
+                }
+
+                $code = $clientCode->code;
             }
-
-            $code = $clientCode->code;
 
             $client = ClientModel::create([
                 'code' => $code,
@@ -145,19 +150,19 @@ class Inscription extends Component
                 ]);
             }
 
-            // Mark code as used
-            $clientCode->update([
-                'is_used' => true,
-                'used_by_client' => $client->id,
-                'used_at' => now(),
-            ]);
+            if ($clientCode !== null) {
+                $clientCode->update([
+                    'is_used' => true,
+                    'used_by_client' => $client->id,
+                    'used_at' => now(),
+                ]);
 
-            // Broadcast real-time notification
-            broadcast(new ClientCodeUsed(
-                $clientCode,
-                $this->first_name . ' ' . $this->last_name,
-                Auth::user()->name
-            ));
+                broadcast(new ClientCodeUsed(
+                    $clientCode,
+                    $this->first_name . ' ' . $this->last_name,
+                    Auth::user()->name
+                ));
+            }
 
             logActivity('Inscription d\'un client', [
                 'code' => $code,

@@ -74,7 +74,7 @@
                     </li>
                 @endif
 
-                <!-- Achat Produits (Dropdown) -->
+                <!-- Achat Packages (Dropdown) -->
                 @if ($canVente)
                 <li class="nav-item">
                     <a class="nav-link has-dropdown {{ request()->is('vente*') ? 'active' : '' }}"

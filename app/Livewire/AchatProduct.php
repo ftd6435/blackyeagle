@@ -11,6 +11,7 @@ use App\Models\Vente\PaymentModel;
 use App\Models\Vente\RefundModel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -27,6 +28,7 @@ class AchatProduct extends Component
     public $editBookingMode = false;
     public $bookingId;
     public $client_id = '';
+    public $bookingClientSearch = '';
     public $product_id = '';
     public $booking_date;
     public $quantity = 1;
@@ -40,10 +42,13 @@ class AchatProduct extends Component
     public $editPaymentMode = false;
     public $paymentId;
     public $client_id_for_payment = '';
+    public $paymentClientSearch = '';
     public $booking_id_for_payment = '';
     public $amount_paid = '';
     public $payment_date;
     public $payment_method = 'cash';
+    public $is_old_payment = false;
+    public $paid_where = '';
     public $notes = '';
 
     // Refund Properties
@@ -177,6 +182,7 @@ class AchatProduct extends Component
         $this->total_amount = $booking->total_amount;
         $this->booking_status = $booking->status;
         $this->bookingHasPayments = $booking->payments->count() > 0;
+        $this->bookingClientSearch = '';
 
         $this->editBookingMode = true;
         $this->showBookingModal = true;
@@ -381,6 +387,7 @@ class AchatProduct extends Component
     {
         $this->bookingId = null;
         $this->client_id = '';
+        $this->bookingClientSearch = '';
         $this->product_id = '';
         $this->booking_date = now()->format('Y-m-d');
         $this->quantity = 1;
@@ -403,6 +410,13 @@ class AchatProduct extends Component
             'amount_paid' => 'required|numeric|min:0',
             'payment_date' => 'required|date',
             'payment_method' => 'required|in:cash,mobile_money,bank_transfer,other',
+            'is_old_payment' => 'boolean',
+            'paid_where' => [
+                'nullable',
+                'string',
+                'max:255',
+                Rule::requiredIf(fn () => (bool) $this->is_old_payment),
+            ],
         ];
 
         return $rules;
@@ -422,6 +436,7 @@ class AchatProduct extends Component
             'payment_date.date' => 'La date de paiement doit être une date valide.',
             'payment_method.required' => 'La méthode de paiement est obligatoire.',
             'payment_method.in' => 'La méthode de paiement sélectionnée est invalide.',
+            'paid_where.required' => 'Veuillez préciser où le paiement a été effectué.',
         ];
     }
 
@@ -456,6 +471,13 @@ class AchatProduct extends Component
         $this->booking_id_for_payment = '';
     }
 
+    public function updatedIsOldPayment($value)
+    {
+        if (!(bool) $value) {
+            $this->paid_where = '';
+        }
+    }
+
     public function openPaymentModal()
     {
         $this->requirePermission('action.payments.create');
@@ -475,7 +497,10 @@ class AchatProduct extends Component
         $this->amount_paid = $payment->amount_paid;
         $this->payment_date = $payment->payment_date->format('Y-m-d');
         $this->payment_method = $payment->payment_method;
+        $this->is_old_payment = (bool) $payment->is_old_payment;
+        $this->paid_where = $payment->paid_where ?? '';
         $this->notes = $payment->notes;
+        $this->paymentClientSearch = '';
 
         $this->editPaymentMode = true;
         $this->showPaymentModal = true;
@@ -521,6 +546,8 @@ class AchatProduct extends Component
                     'amount_paid' => $this->amount_paid,
                     'payment_date' => $this->payment_date,
                     'payment_method' => $this->payment_method,
+                    'is_old_payment' => (bool) $this->is_old_payment,
+                    'paid_where' => (bool) $this->is_old_payment ? $this->paid_where : null,
                     'notes' => $this->notes,
                     'updated_by' => Auth::id(),
                 ]);
@@ -541,6 +568,8 @@ class AchatProduct extends Component
                     'amount_paid' => $this->amount_paid,
                     'payment_date' => $this->payment_date,
                     'payment_method' => $this->payment_method,
+                    'is_old_payment' => (bool) $this->is_old_payment,
+                    'paid_where' => (bool) $this->is_old_payment ? $this->paid_where : null,
                     'notes' => $this->notes,
                     'created_by' => Auth::id(),
                     'updated_by' => Auth::id(),
@@ -717,10 +746,13 @@ class AchatProduct extends Component
     {
         $this->paymentId = null;
         $this->client_id_for_payment = '';
+        $this->paymentClientSearch = '';
         $this->booking_id_for_payment = '';
         $this->amount_paid = '';
         $this->payment_date = now()->format('Y-m-d');
         $this->payment_method = 'cash';
+        $this->is_old_payment = false;
+        $this->paid_where = '';
         $this->notes = '';
         $this->resetErrorBag();
     }
@@ -846,8 +878,50 @@ class AchatProduct extends Component
             ->orderBy('created_at', 'desc')
             ->paginate($this->perPage, pageName: 'paymentsPage');
 
-        // Get all clients and products for dropdowns
-        $clients = ClientModel::active()->orderBy('first_name')->get();
+        $bookingClientOptions = ClientModel::active()
+            ->when($this->bookingClientSearch, function ($query) {
+                $term = trim($this->bookingClientSearch);
+                $query->where(function ($q) use ($term) {
+                    $q->where('code', 'like', '%' . $term . '%')
+                        ->orWhere('first_name', 'like', '%' . $term . '%')
+                        ->orWhere('last_name', 'like', '%' . $term . '%')
+                        ->orWhere('telephone', 'like', '%' . $term . '%')
+                        ->orWhere('email', 'like', '%' . $term . '%');
+                });
+            })
+            ->orderBy('first_name')
+            ->limit(25)
+            ->get();
+
+        if ($this->client_id) {
+            $selectedBookingClient = ClientModel::active()->whereKey($this->client_id)->first();
+            if ($selectedBookingClient && !$bookingClientOptions->contains('id', $selectedBookingClient->id)) {
+                $bookingClientOptions->prepend($selectedBookingClient);
+            }
+        }
+
+        $paymentClientOptions = ClientModel::active()
+            ->when($this->paymentClientSearch, function ($query) {
+                $term = trim($this->paymentClientSearch);
+                $query->where(function ($q) use ($term) {
+                    $q->where('code', 'like', '%' . $term . '%')
+                        ->orWhere('first_name', 'like', '%' . $term . '%')
+                        ->orWhere('last_name', 'like', '%' . $term . '%')
+                        ->orWhere('telephone', 'like', '%' . $term . '%')
+                        ->orWhere('email', 'like', '%' . $term . '%');
+                });
+            })
+            ->orderBy('first_name')
+            ->limit(25)
+            ->get();
+
+        if ($this->client_id_for_payment) {
+            $selectedPaymentClient = ClientModel::active()->whereKey($this->client_id_for_payment)->first();
+            if ($selectedPaymentClient && !$paymentClientOptions->contains('id', $selectedPaymentClient->id)) {
+                $paymentClientOptions->prepend($selectedPaymentClient);
+            }
+        }
+
         $products = ProductModel::active()->orderBy('level')->get();
 
         // Get pending bookings for payment dropdown (filtered by selected client)
@@ -873,7 +947,8 @@ class AchatProduct extends Component
         return view('livewire.achat-product', [
             'bookings' => $bookings,
             'payments' => $payments,
-            'clients' => $clients,
+            'bookingClientOptions' => $bookingClientOptions,
+            'paymentClientOptions' => $paymentClientOptions,
             'products' => $products,
             'pendingBookings' => $pendingBookings,
             'stats' => $stats,

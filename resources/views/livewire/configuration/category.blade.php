@@ -84,7 +84,7 @@
                         <i class="fas fa-layer-group text-primary me-2 fs-4"></i>
                         <div>
                             <h5 class="mb-0 fw-bold">Gestion des Catégories</h5>
-                            <p class="text-muted small mb-0">Créez et gérez vos catégories de produits</p>
+                            <p class="text-muted small mb-0">Créez et gérez vos catégories de packages</p>
                         </div>
                     </div>
                 </div>
@@ -259,21 +259,26 @@
     </div>
 
     <!-- Create/Edit Category Modal -->
-    @if ($showModal)
-        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content border-0 shadow-lg">
-                    <!-- Modal Header -->
-                    <div class="modal-header border-0 pb-0">
+    <div x-data="{ open: @entangle('showModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
+        class="modal fade" :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closeModal()">
+        <div class="modal-dialog modal-dialog-centered modal-lg"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+                <div class="modal-content border-0 shadow-lg app-modal-content">
+                    <div class="modal-header border-0 app-modal-header">
                         <h5 class="modal-title fw-bold">
                             <i class="fas {{ $editMode ? 'fa-edit' : 'fa-plus-circle' }} text-primary me-2"></i>
                             {{ $editMode ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}
                         </h5>
-                        <button type="button" class="btn-close" wire:click="closeModal"></button>
+                        <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
                     </div>
 
-                    <!-- Modal Body -->
-                    <div class="modal-body px-4 py-4">
+                    <div class="modal-body px-4 py-4 app-modal-body">
                         <form wire:submit.prevent="save">
                             <div class="row g-3">
                                 <!-- Name Field -->
@@ -349,12 +354,11 @@
                         </form>
                     </div>
 
-                    <!-- Modal Footer -->
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closeModal">
+                    <div class="modal-footer border-0 app-modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" wire:click="closeModal">
                             <i class="fas fa-times me-1"></i> Annuler
                         </button>
-                        <button type="button" class="btn btn-primary" wire:click="save"
+                        <button type="button" class="btn app-modal-primary-btn" wire:click="save"
                             wire:loading.attr="disabled">
                             <span wire:loading.remove wire:target="save">
                                 <i class="fas {{ $editMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
@@ -369,23 +373,29 @@
                 </div>
             </div>
         </div>
-    @endif
 
     <!-- Subcategory Modal -->
-    @if ($showSubcategoryModal)
-        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl"
-                style="max-width: 1200px; width: 95%;">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header border-0 pb-0">
+    <div x-data="{ open: @entangle('showSubcategoryModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
+        class="modal fade" :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closeSubcategoryModal()">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl"
+            style="max-width: 1200px; width: 95%;"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+                <div class="modal-content border-0 shadow-lg app-modal-content">
+                    <div class="modal-header border-0 app-modal-header">
                         <h5 class="modal-title fw-bold">
                             <i class="fas fa-sitemap text-primary me-2"></i>
                             Sous-catégories - {{ $subcategoryCategoryName }}
                         </h5>
-                        <button type="button" class="btn-close" wire:click="closeSubcategoryModal"></button>
-                    </div>
+                        <button type="button" class="btn-close btn-close-white"
+                            wire:click="closeSubcategoryModal"></button>
 
-                    <div class="modal-body px-4 py-4">
+                    <div class="modal-body px-4 py-4 app-modal-body">
                         <div class="mb-4">
                             <form wire:submit.prevent="saveSubcategory">
                                 <div class="row g-3">
@@ -488,11 +498,11 @@
                         </div>
                     </div>
 
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closeSubcategoryModal">
+                    <div class="modal-footer border-0 app-modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" wire:click="closeSubcategoryModal">
                             <i class="fas fa-times me-1"></i> Fermer
                         </button>
-                        <button type="button" class="btn btn-primary" wire:click="saveSubcategory"
+                        <button type="button" class="btn app-modal-primary-btn" wire:click="saveSubcategory"
                             wire:loading.attr="disabled">
                             <span wire:loading.remove wire:target="saveSubcategory">
                                 <i class="fas {{ $subcategoryEditMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
@@ -507,5 +517,4 @@
                 </div>
             </div>
         </div>
-    @endif
 </div>

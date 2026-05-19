@@ -1,33 +1,33 @@
 <div>
     <!-- Header Section -->
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-            <div class="text-center text-lg-start">
-                <h3 class="mb-1 fw-bold h4 h3-lg">
-                    <i class="fas fa-chart-line text-primary me-2"></i>Tableau de Bord Comptable
-                </h3>
-                <p class="text-muted mb-0 small">Vue d'ensemble des finances de l'entreprise</p>
-            </div>
-            <div class="d-flex flex-column flex-sm-row gap-2">
-                <select class="form-select" wire:model.live="dateFilter" style="min-width: 160px;">
-                    <option value="all">Tout</option>
-                    <option value="today">Aujourd'hui</option>
-                    <option value="yesterday">Hier</option>
-                    <option value="this_month">Ce mois</option>
-                    <option value="last_month">Mois dernier</option>
-                    <option value="this_year">Cette année</option>
-                    <option value="last_year">Année dernière</option>
-                    <option value="custom">Personnalisé</option>
-                </select>
-                <button class="btn btn-outline-secondary" wire:click="resetFilters" data-bs-toggle="tooltip"
-                    title="Réinitialiser">
-                    <i class="fas fa-sync-alt"></i>
-                </button>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                <div class="text-center text-lg-start">
+                    <h3 class="mb-1 fw-bold h4 h3-lg">
+                        <i class="fas fa-chart-line text-primary me-2"></i>Tableau de Bord Comptable
+                    </h3>
+                    <p class="text-muted mb-0 small">Vue d'ensemble des finances de l'entreprise</p>
+                </div>
+                <div class="d-flex flex-column flex-sm-row gap-2">
+                    <select class="form-select" wire:model.live="dateFilter" style="min-width: 160px;">
+                        <option value="all">Tout</option>
+                        <option value="today">Aujourd'hui</option>
+                        <option value="yesterday">Hier</option>
+                        <option value="this_month">Ce mois</option>
+                        <option value="last_month">Mois dernier</option>
+                        <option value="this_year">Cette année</option>
+                        <option value="last_year">Année dernière</option>
+                        <option value="custom">Personnalisé</option>
+                    </select>
+                    <button class="btn btn-outline-secondary" wire:click="resetFilters" data-bs-toggle="tooltip"
+                        title="Réinitialiser">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
     <!-- Custom Date Range -->
     @if ($dateFilter === 'custom')
@@ -273,14 +273,27 @@
                                 </h6>
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="text-muted">Paiements Réservations</span>
+                                        <span class="text-muted">Paiements Réservations (Normal)</span>
                                         <strong
-                                            class="text-success">{{ number_format($totalBookingPayments, 0, ',', ' ') }}
+                                            class="text-success">{{ number_format($normalBookingPayments, 0, ',', ' ') }}
                                             GNF</strong>
                                     </div>
                                     <div class="progress" style="height: 8px;">
                                         <div class="progress-bar bg-success"
-                                            style="width: {{ $totalEntries > 0 ? ($totalBookingPayments / $totalEntries) * 100 : 0 }}%">
+                                            style="width: {{ $totalEntries > 0 ? ($normalBookingPayments / $totalEntries) * 100 : 0 }}%">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="text-muted">Paiements Réservations (Ancien)</span>
+                                        <strong
+                                            class="text-warning">{{ number_format($oldBookingPayments, 0, ',', ' ') }}
+                                            GNF</strong>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-warning"
+                                            style="width: {{ $totalEntries > 0 ? ($oldBookingPayments / $totalEntries) * 100 : 0 }}%">
                                         </div>
                                     </div>
                                 </div>

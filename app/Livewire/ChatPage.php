@@ -507,8 +507,9 @@ class ChatPage extends Component
         $chatId = (int) ($payload['chat_id'] ?? 0);
 
         if ($action === 'removed' && $chatId > 0 && $chatId === (int) $this->chatId) {
-            $this->chatId = Auth::user()
-                ->chats()
+            /** @var \App\Models\User $user */
+            $user = Auth::user();
+            $this->chatId = $user->chats()
                 ->orderByDesc('chats.last_message_at')
                 ->orderByDesc('chats.updated_at')
                 ->value('chats.id');

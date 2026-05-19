@@ -14,8 +14,9 @@
                             <i class="fas fa-barcode fa-2x text-primary"></i>
                         </div>
                     </div>
-                    <small class="text-muted">Pour le
-                        {{ \Carbon\Carbon::parse($filterDate ?: now())->format('d/m/Y') }}</small>
+                    <small class="text-muted">
+                        {{ $filterDate ? 'Pour le ' . \Carbon\Carbon::parse($filterDate)->format('d/m/Y') : 'Toutes dates' }}
+                    </small>
                 </div>
             </div>
         </div>
@@ -82,7 +83,7 @@
                 <h6 class="mb-0 fw-bold">
                     <i class="fas fa-users me-2 text-primary"></i>Codes par Utilisateur
                     <small
-                        class="text-muted">({{ \Carbon\Carbon::parse($filterDate ?: now())->format('d/m/Y') }})</small>
+                        class="text-muted">({{ $filterDate ? \Carbon\Carbon::parse($filterDate)->format('d/m/Y') : 'Toutes dates' }})</small>
                 </h6>
             </div>
             <div class="card-body p-0">
@@ -428,8 +429,7 @@
                                 @else
                                     <div class="alert alert-warning small">
                                         <i class="fas fa-exclamation-triangle me-1"></i>
-                                        Aucun code non assigné disponible pour cette date. Générez de nouveaux codes
-                                        d'abord.
+                                        Aucun code non assigné disponible. Générez de nouveaux codes d'abord.
                                     </div>
                                 @endif
                             </div>

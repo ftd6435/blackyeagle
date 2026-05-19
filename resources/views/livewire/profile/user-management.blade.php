@@ -183,131 +183,160 @@
     </div>
 
     <!-- Create User Modal -->
-    @if ($showCreateModal)
-        @include('livewire.user-create-modal')
-    @endif
+    @include('livewire.user-create-modal')
 
     <!-- Permissions Modal -->
-    @if ($showPermissionsModal)
-        <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background: rgba(0,0,0,.45);">
-            <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Permissions</h5>
-                        <button type="button" class="btn-close" aria-label="Close" wire:click="closePermissionsModal"></button>
-                    </div>
-                    <div class="modal-body">
-                        @php
-                            $permissionGroups = [
-                                [
-                                    'title' => 'Packages',
-                                    'routes' => ['products'],
-                                    'actions' => ['products.create', 'products.update', 'products.delete'],
+    <div x-data="{ open: @entangle('showPermissionsModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
+        class="modal fade" :class="{ 'show': open }" tabindex="-1" role="dialog" style="background: rgba(0,0,0,.45);"
+        @keydown.escape.window="open && $wire.closePermissionsModal()">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title">Permissions</h5>
+                    <button type="button" class="btn-close btn-close-white" aria-label="Close"
+                        wire:click="closePermissionsModal"></button>
+                </div>
+                <div class="modal-body app-modal-body">
+                    @php
+                        $permissionGroups = [
+                            [
+                                'title' => 'Packages',
+                                'routes' => ['products'],
+                                'actions' => ['products.create', 'products.update', 'products.delete'],
+                            ],
+                            [
+                                'title' => 'Clients',
+                                'routes' => ['clients', 'clients.inscription', 'clients.category', 'clients.profile'],
+                                'actions' => ['clients.create', 'clients.update', 'clients.delete'],
+                            ],
+                            [
+                                'title' => 'Vente',
+                                'routes' => ['vente.products', 'vente.bookings', 'vente.payments'],
+                                'actions' => [
+                                    'bookings.create',
+                                    'bookings.update',
+                                    'bookings.delete',
+                                    'payments.create',
+                                    'payments.update',
+                                    'payments.delete',
                                 ],
-                                [
-                                    'title' => 'Clients',
-                                    'routes' => ['clients', 'clients.inscription', 'clients.category', 'clients.profile'],
-                                    'actions' => ['clients.create', 'clients.update', 'clients.delete'],
+                            ],
+                            [
+                                'title' => 'Comptabilite',
+                                'routes' => [
+                                    'comptabilite.operations-clients',
+                                    'comptabilite.operations-internes',
+                                    'comptabilite.comptes',
                                 ],
-                                [
-                                    'title' => 'Vente',
-                                    'routes' => ['vente.products', 'vente.bookings', 'vente.payments'],
-                                    'actions' => [
-                                        'bookings.create', 'bookings.update', 'bookings.delete',
-                                        'payments.create', 'payments.update', 'payments.delete',
-                                    ],
+                                'actions' => [
+                                    'operations_clients.create',
+                                    'operations_clients.update',
+                                    'operations_internes.create',
+                                    'operations_internes.update',
                                 ],
-                                [
-                                    'title' => 'Comptabilite',
-                                    'routes' => ['comptabilite.operations-clients', 'comptabilite.operations-internes', 'comptabilite.comptes'],
-                                    'actions' => [
-                                        'operations_clients.create', 'operations_clients.update',
-                                        'operations_internes.create', 'operations_internes.update',
-                                    ],
+                            ],
+                            [
+                                'title' => 'Configuration',
+                                'routes' => [
+                                    'configuration.categories',
+                                    'configuration.type-operations',
+                                    'configuration.codes-clients',
                                 ],
-                                [
-                                    'title' => 'Configuration',
-                                    'routes' => ['configuration.categories', 'configuration.type-operations', 'configuration.codes-clients'],
-                                    'actions' => [
-                                        'categories.create', 'categories.update', 'categories.delete',
-                                        'type_operations.create', 'type_operations.update',
-                                        'client_codes.update', 'client_codes.delete',
-                                    ],
+                                'actions' => [
+                                    'categories.create',
+                                    'categories.update',
+                                    'categories.delete',
+                                    'type_operations.create',
+                                    'type_operations.update',
+                                    'client_codes.update',
+                                    'client_codes.delete',
                                 ],
-                                [
-                                    'title' => 'Chat',
-                                    'routes' => ['chat.view'],
-                                    'actions' => [],
-                                ],
-                                [
-                                    'title' => 'Parametres',
-                                    'routes' => ['settings.users', 'settings.audit'],
-                                    'actions' => ['users.create', 'users.update', 'users.permissions'],
-                                ],
-                            ];
+                            ],
+                            [
+                                'title' => 'Chat',
+                                'routes' => ['chat.view'],
+                                'actions' => [],
+                            ],
+                            [
+                                'title' => 'Parametres',
+                                'routes' => ['settings.users', 'settings.audit'],
+                                'actions' => ['users.create', 'users.update', 'users.permissions'],
+                            ],
+                        ];
 
-                            $routeLabel = function (string $route) use ($routePermissions): string {
-                                return $routePermissions[$route] ?? $route;
-                            };
+                        $routeLabel = function (string $route) use ($routePermissions): string {
+                            return $routePermissions[$route] ?? $route;
+                        };
 
-                            $actionLabel = function (string $action) use ($actionPermissions): string {
-                                return $actionPermissions[$action] ?? $action;
-                            };
-                        @endphp
+                        $actionLabel = function (string $action) use ($actionPermissions): string {
+                            return $actionPermissions[$action] ?? $action;
+                        };
+                    @endphp
 
-                        <div class="row g-3">
-                            @foreach ($permissionGroups as $group)
-                                <div class="col-12">
-                                    <div class="border rounded-3 p-3">
-                                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                                            <h6 class="mb-0 fw-bold">{{ $group['title'] }}</h6>
-                                            <span class="text-muted small">Pages + Actions</span>
+                    <div class="row g-3">
+                        @foreach ($permissionGroups as $group)
+                            <div class="col-12">
+                                <div class="border rounded-3 p-3">
+                                    <div
+                                        class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                        <h6 class="mb-0 fw-bold">{{ $group['title'] }}</h6>
+                                        <span class="text-muted small">Pages + Actions</span>
+                                    </div>
+
+                                    <div class="row g-3">
+                                        <div class="col-lg-6">
+                                            <div class="fw-semibold small mb-2">Acces pages</div>
+                                            <div class="d-flex flex-column gap-2">
+                                                @foreach ($group['routes'] as $route)
+                                                    <label class="d-flex align-items-center gap-2">
+                                                        <input type="checkbox" wire:model="selectedPermissions"
+                                                            value="{{ 'route.' . $route }}">
+                                                        <span>{{ $routeLabel($route) }}</span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
                                         </div>
-
-                                        <div class="row g-3">
-                                            <div class="col-lg-6">
-                                                <div class="fw-semibold small mb-2">Acces pages</div>
-                                                <div class="d-flex flex-column gap-2">
-                                                    @foreach ($group['routes'] as $route)
+                                        <div class="col-lg-6">
+                                            <div class="fw-semibold small mb-2">Actions</div>
+                                            @if (count($group['actions']) === 0)
+                                                <div class="text-muted small">Aucune action.</div>
+                                            @else
+                                                <div class="d-flex flex-wrap gap-3">
+                                                    @foreach ($group['actions'] as $action)
                                                         <label class="d-flex align-items-center gap-2">
-                                                            <input type="checkbox" wire:model="selectedPermissions" value="{{ 'route.' . $route }}">
-                                                            <span>{{ $routeLabel($route) }}</span>
+                                                            <input type="checkbox" wire:model="selectedPermissions"
+                                                                value="{{ 'action.' . $action }}">
+                                                            <span>{{ $actionLabel($action) }}</span>
                                                         </label>
                                                     @endforeach
                                                 </div>
-                                            </div>
-                                            <div class="col-lg-6">
-                                                <div class="fw-semibold small mb-2">Actions</div>
-                                                @if (count($group['actions']) === 0)
-                                                    <div class="text-muted small">Aucune action.</div>
-                                                @else
-                                                    <div class="d-flex flex-wrap gap-3">
-                                                        @foreach ($group['actions'] as $action)
-                                                            <label class="d-flex align-items-center gap-2">
-                                                                <input type="checkbox" wire:model="selectedPermissions" value="{{ 'action.' . $action }}">
-                                                                <span>{{ $actionLabel($action) }}</span>
-                                                            </label>
-                                                        @endforeach
-                                                    </div>
-                                                @endif
-                                            </div>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
-                            @endforeach
-                        </div>
+                            </div>
+                        @endforeach
+                    </div>
 
-                        <div class="text-muted small mt-3">
-                            Note: le super admin a acces a tout par defaut.
-                        </div>
+                    <div class="text-muted small mt-3">
+                        Note: le super admin a acces a tout par defaut.
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" wire:click="closePermissionsModal">Annuler</button>
-                        <button type="button" class="btn btn-primary" wire:click="savePermissions">Enregistrer</button>
-                    </div>
+                </div>
+                <div class="modal-footer app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary"
+                        wire:click="closePermissionsModal">Annuler</button>
+                    <button type="button" class="btn app-modal-primary-btn"
+                        wire:click="savePermissions">Enregistrer</button>
                 </div>
             </div>
         </div>
-    @endif
+    </div>
+</div>
 
 </div>

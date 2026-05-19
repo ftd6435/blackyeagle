@@ -305,147 +305,151 @@
     </div>
 
     <!-- Modal -->
-    @if ($showModal)
-        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header bg-primary bg-gradient text-white border-0">
-                        <h5 class="modal-title">
-                            <i class="fas {{ $editMode ? 'fa-edit' : 'fa-plus-circle' }} me-2"></i>
-                            {{ $editMode ? 'Modifier l\'Opération' : 'Nouvelle Opération' }}
-                        </h5>
-                        <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
-                    </div>
+    <div x-data="{ open: @entangle('showModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
+        class="modal fade" :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closeModal()">
+        <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas {{ $editMode ? 'fa-edit' : 'fa-plus-circle' }} me-2"></i>
+                        {{ $editMode ? 'Modifier l\'Opération' : 'Nouvelle Opération' }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
+                </div>
 
-                    <div class="modal-body p-4">
-                        <form wire:submit.prevent="save">
-                            <div class="row g-3">
-                                <!-- Type Operation -->
-                                <div class="col-md-12">
-                                    <label class="form-label fw-semibold">
-                                        Type d'Opération <span class="text-danger">*</span>
-                                    </label>
-                                    <select class="form-select @error('type_operation_id') is-invalid @enderror"
-                                        wire:model="type_operation_id">
-                                        <option value="">-- Sélectionner un type --</option>
-                                        @foreach ($typeOperations as $type)
-                                            <option value="{{ $type->id }}">
-                                                {{ $type->nature === 1 ? '↓ Entrée' : '↑ Sortie' }} -
-                                                {{ $type->name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    @error('type_operation_id')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Amount -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">
-                                        Montant (GNF) <span class="text-danger">*</span>
-                                    </label>
-                                    <div x-data="{
-                                        value: @entangle('amount'),
-                                        formatNumber(num) {
-                                            if (!num) return '';
-                                            // Parse as float and remove decimals, then format
-                                            const intValue = Math.floor(parseFloat(num));
-                                            return intValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-                                        },
-                                        formattedValue: '',
-                                        init() {
-                                            this.formattedValue = this.formatNumber(this.value);
-                                            this.$watch('value', value => {
-                                                const cleanValue = value.toString().replace(/\s/g, '');
-                                                if (cleanValue && this.formattedValue.replace(/\s/g, '') !== cleanValue) {
-                                                    this.formattedValue = this.formatNumber(cleanValue);
-                                                }
-                                            });
-                                        },
-                                        handleInput(event) {
-                                            const cleanValue = event.target.value.replace(/\s/g, '');
-                                            this.value = cleanValue;
-                                            this.formattedValue = this.formatNumber(cleanValue);
-                                        }
-                                    }">
-                                        <input type="text"
-                                            class="form-control @error('amount') is-invalid @enderror"
-                                            x-model="formattedValue" @input="handleInput($event)"
-                                            placeholder="Ex: 100 000">
+                <div class="modal-body p-4 app-modal-body">
+                    <form wire:submit.prevent="save">
+                        <div class="row g-3">
+                            <!-- Type Operation -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-semibold">
+                                    Type d'Opération <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select @error('type_operation_id') is-invalid @enderror"
+                                    wire:model="type_operation_id">
+                                    <option value="">-- Sélectionner un type --</option>
+                                    @foreach ($typeOperations as $type)
+                                        <option value="{{ $type->id }}">
+                                            {{ $type->nature === 1 ? '↓ Entrée' : '↑ Sortie' }} -
+                                            {{ $type->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('type_operation_id')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
                                     </div>
-                                    @error('amount')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Payment Method -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">
-                                        Mode de Paiement <span class="text-danger">*</span>
-                                    </label>
-                                    <select class="form-select @error('payment_method') is-invalid @enderror"
-                                        wire:model="payment_method">
-                                        <option value="cash">Espèces</option>
-                                        <option value="bank_transfer">Virement Bancaire</option>
-                                        <option value="mobile_money">Mobile Money</option>
-                                        <option value="check">Chèque</option>
-                                        <option value="other">Autre</option>
-                                    </select>
-                                    @error('payment_method')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Operation Date -->
-                                <div class="col-md-12">
-                                    <label class="form-label fw-semibold">
-                                        Date d'Opération <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="date"
-                                        class="form-control @error('operation_date') is-invalid @enderror"
-                                        wire:model="operation_date">
-                                    @error('operation_date')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                </div>
-
-                                <!-- Description -->
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Description</label>
-                                    <textarea class="form-control @error('description') is-invalid @enderror" wire:model="description" rows="3"
-                                        placeholder="Description optionnelle de l'opération..."></textarea>
-                                    @error('description')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                    <small class="text-muted">Maximum 500 caractères</small>
-                                </div>
+                                @enderror
                             </div>
-                        </form>
-                    </div>
 
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closeModal">
-                            <i class="fas fa-times me-2"></i>Annuler
-                        </button>
-                        <button type="button" class="btn btn-primary" wire:click="save">
-                            <i class="fas fa-save me-2"></i>{{ $editMode ? 'Mettre à jour' : 'Enregistrer' }}
-                        </button>
-                    </div>
+                            <!-- Amount -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Montant (GNF) <span class="text-danger">*</span>
+                                </label>
+                                <div x-data="{
+                                    value: @entangle('amount'),
+                                    formatNumber(num) {
+                                        if (!num) return '';
+                                        // Parse as float and remove decimals, then format
+                                        const intValue = Math.floor(parseFloat(num));
+                                        return intValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+                                    },
+                                    formattedValue: '',
+                                    init() {
+                                        this.formattedValue = this.formatNumber(this.value);
+                                        this.$watch('value', value => {
+                                            const cleanValue = value.toString().replace(/\s/g, '');
+                                            if (cleanValue && this.formattedValue.replace(/\s/g, '') !== cleanValue) {
+                                                this.formattedValue = this.formatNumber(cleanValue);
+                                            }
+                                        });
+                                    },
+                                    handleInput(event) {
+                                        const cleanValue = event.target.value.replace(/\s/g, '');
+                                        this.value = cleanValue;
+                                        this.formattedValue = this.formatNumber(cleanValue);
+                                    }
+                                }">
+                                    <input type="text" class="form-control @error('amount') is-invalid @enderror"
+                                        x-model="formattedValue" @input="handleInput($event)"
+                                        placeholder="Ex: 100 000">
+                                </div>
+                                @error('amount')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Payment Method -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Mode de Paiement <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select @error('payment_method') is-invalid @enderror"
+                                    wire:model="payment_method">
+                                    <option value="cash">Espèces</option>
+                                    <option value="bank_transfer">Virement Bancaire</option>
+                                    <option value="mobile_money">Mobile Money</option>
+                                    <option value="check">Chèque</option>
+                                    <option value="other">Autre</option>
+                                </select>
+                                @error('payment_method')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Operation Date -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-semibold">
+                                    Date d'Opération <span class="text-danger">*</span>
+                                </label>
+                                <input type="date"
+                                    class="form-control @error('operation_date') is-invalid @enderror"
+                                    wire:model="operation_date">
+                                @error('operation_date')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Description -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Description</label>
+                                <textarea class="form-control @error('description') is-invalid @enderror" wire:model="description" rows="3"
+                                    placeholder="Description optionnelle de l'opération..."></textarea>
+                                @error('description')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                                <small class="text-muted">Maximum 500 caractères</small>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer border-0 app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" wire:click="closeModal">
+                        <i class="fas fa-times me-2"></i>Annuler
+                    </button>
+                    <button type="button" class="btn app-modal-primary-btn" wire:click="save">
+                        <i class="fas fa-save me-2"></i>{{ $editMode ? 'Mettre à jour' : 'Enregistrer' }}
+                    </button>
                 </div>
             </div>
         </div>
-    @endif
+    </div>
 
     <!-- Custom Styles -->
     <style>

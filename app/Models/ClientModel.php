@@ -13,6 +13,7 @@ class ClientModel extends Model
 
     protected $fillable = [
         'code',
+        'avatar',
         'parent_id',
         'first_name',
         'last_name',

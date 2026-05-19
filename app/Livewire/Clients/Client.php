@@ -9,18 +9,22 @@ use App\Models\ClientModel;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class Client extends Component
 {
     use WithPagination;
+    use WithFileUploads;
 
     public $search = '';
     public $perPage = 10;
     public $showModal = false;
     public $editMode = false;
     public $showParentModal = false;
+    public $showCodeModal = false;
     public $dateFilter = 'all';
     public $dateFrom = '';
     public $dateTo = '';
@@ -40,13 +44,18 @@ class Client extends Component
     public $state = 'suivre';
     public $parent_id = null;
     public $selectedParentId = null;
+    public $avatar = null;
+    public $avatarPreview = null;
+    public $selectedClientCodeId = '';
+    public $parentSearch = '';
 
     protected $listeners = [
         'toggleClientStatus',
     ];
 
     protected $rules = [
-        'client_code_id' => 'required|exists:client_codes,id',
+        'client_code_id' => 'nullable|exists:client_codes,id',
+        'avatar' => 'nullable|image|max:2048',
         'first_name' => 'required|string|max:255',
         'last_name' => 'required|string|max:255',
         'email' => 'required|email|unique:client_models,email',
@@ -61,7 +70,6 @@ class Client extends Component
     ];
 
     protected $messages = [
-        'client_code_id.required' => 'Le code client est obligatoire.',
         'client_code_id.exists' => 'Le code client sélectionné est invalide.',
         'first_name.required' => 'Le prénom est obligatoire.',
         'last_name.required' => 'Le nom est obligatoire.',
@@ -158,6 +166,7 @@ class Client extends Component
         $client = ClientModel::findOrFail($clientId);
 
         $this->clientId = $client->id;
+        $this->avatarPreview = $client->avatar ? asset($client->avatar) : null;
         $this->first_name = $client->first_name;
         $this->last_name = $client->last_name;
         $this->email = $client->email;
@@ -180,13 +189,30 @@ class Client extends Component
         $this->clientId = $clientId;
         $client = ClientModel::findOrFail($clientId);
         $this->selectedParentId = $client->parent_id;
+        $this->parentSearch = '';
         $this->showParentModal = true;
+    }
+
+    public function openCodeModal($clientId)
+    {
+        $this->requirePermission('action.clients.update');
+        $this->clientId = $clientId;
+        $client = ClientModel::findOrFail($clientId);
+
+        if (filled($client->code)) {
+            $this->dispatch('error', message: 'Ce client possède déjà un code.');
+            return;
+        }
+
+        $this->selectedClientCodeId = '';
+        $this->showCodeModal = true;
     }
 
     public function closeModal()
     {
         $this->showModal = false;
         $this->showParentModal = false;
+        $this->showCodeModal = false;
         $this->resetForm();
     }
 
@@ -195,6 +221,8 @@ class Client extends Component
         $this->reset([
             'clientId',
             'client_code_id',
+            'avatar',
+            'avatarPreview',
             'first_name',
             'last_name',
             'email',
@@ -205,10 +233,24 @@ class Client extends Component
             'relative_telephone',
             'profession',
             'parent_id',
-            'selectedParentId'
+            'selectedParentId',
+            'selectedClientCodeId',
+            'parentSearch',
         ]);
         $this->state = 'suivre';
         $this->resetErrorBag();
+    }
+
+    public function updatedAvatar(): void
+    {
+        $this->validateOnly('avatar');
+        $this->avatarPreview = $this->avatar?->temporaryUrl();
+    }
+
+    public function removeAvatar(): void
+    {
+        $this->avatar = null;
+        $this->avatarPreview = null;
     }
 
     public function save()
@@ -228,21 +270,27 @@ class Client extends Component
         try {
             DB::beginTransaction();
 
-            // Get the selected client code
-            $clientCode = ClientCodeModel::where('id', $this->client_code_id)
-                ->where('assigned_to', Auth::id())
-                ->where('is_used', false)
-                ->first();
+            $code = null;
+            $clientCode = null;
 
-            if (!$clientCode) {
-                $this->dispatch('error', message: 'Code client invalide ou non disponible.');
-                return;
+            if (filled($this->client_code_id)) {
+                $clientCode = ClientCodeModel::where('id', $this->client_code_id)
+                    ->where('assigned_to', Auth::id())
+                    ->where('is_used', false)
+                    ->first();
+
+                if (!$clientCode) {
+                    $this->dispatch('error', message: 'Code client invalide ou non disponible.');
+                    DB::rollBack();
+                    return;
+                }
+
+                $code = $clientCode->code;
             }
-
-            $code = $clientCode->code;
 
             $client = ClientModel::create([
                 'code' => $code,
+                'avatar' => null,
                 'first_name' => $this->first_name,
                 'last_name' => $this->last_name,
                 'email' => $this->email,
@@ -258,6 +306,11 @@ class Client extends Component
                 'created_by' => Auth::id(),
             ]);
 
+            if ($this->avatar) {
+                $path = $this->avatar->store('client-avatars', 'public');
+                $client->update(['avatar' => 'storage/' . $path]);
+            }
+
             // Auto-assign category with level 1
             $levelOneCategory = CategoryModel::where('level', 1)->first();
             if ($levelOneCategory) {
@@ -267,19 +320,19 @@ class Client extends Component
                 ]);
             }
 
-            // Mark the code as used
-            $clientCode->update([
-                'is_used' => true,
-                'used_by_client' => $client->id,
-                'used_at' => now(),
-            ]);
+            if ($clientCode !== null) {
+                $clientCode->update([
+                    'is_used' => true,
+                    'used_by_client' => $client->id,
+                    'used_at' => now(),
+                ]);
 
-            // Broadcast real-time notification for code usage
-            broadcast(new ClientCodeUsed(
-                $clientCode,
-                $this->first_name . ' ' . $this->last_name,
-                Auth::user()->name
-            ));
+                broadcast(new ClientCodeUsed(
+                    $clientCode,
+                    $this->first_name . ' ' . $this->last_name,
+                    Auth::user()->name
+                ));
+            }
 
             logActivity('Création d\'un client', [
                 'code' => $code,
@@ -297,9 +350,72 @@ class Client extends Component
         }
     }
 
+    public function assignClientCode(): void
+    {
+        $this->requirePermission('action.clients.update');
+        $this->validate([
+            'selectedClientCodeId' => 'required|exists:client_codes,id',
+        ], [
+            'selectedClientCodeId.required' => 'Veuillez sélectionner un code.',
+        ]);
+
+        $client = ClientModel::findOrFail($this->clientId);
+
+        if (filled($client->code)) {
+            $this->dispatch('error', message: 'Ce client possède déjà un code.');
+            return;
+        }
+
+        $clientCode = ClientCodeModel::where('id', $this->selectedClientCodeId)
+            ->where('assigned_to', Auth::id())
+            ->where('is_used', false)
+            ->first();
+
+        if (!$clientCode) {
+            $this->dispatch('error', message: 'Code client invalide ou non disponible.');
+            return;
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $client->update([
+                'code' => $clientCode->code,
+                'updated_by' => Auth::id(),
+            ]);
+
+            $clientCode->update([
+                'is_used' => true,
+                'used_by_client' => $client->id,
+                'used_at' => now(),
+            ]);
+
+            broadcast(new ClientCodeUsed(
+                $clientCode,
+                $client->first_name . ' ' . $client->last_name,
+                Auth::user()->name
+            ));
+
+            logActivity('Assignation d\'un code client', [
+                'client_id' => $client->id,
+                'client_name' => $client->first_name . ' ' . $client->last_name,
+                'code' => $clientCode->code,
+            ], $client);
+
+            DB::commit();
+
+            $this->dispatch('success', message: "Code {$clientCode->code} assigné au client.");
+            $this->closeModal();
+        } catch (\Exception $e) {
+            DB::rollBack();
+            $this->dispatch('error', message: 'Erreur lors de l\'assignation: ' . $e->getMessage());
+        }
+    }
+
     private function update()
     {
         $this->validate([
+            'avatar' => 'nullable|image|max:2048',
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'email' => 'required|email|unique:client_models,email,' . $this->clientId,
@@ -322,7 +438,7 @@ class Client extends Component
                 return;
             }
 
-            $client->update([
+            $updateData = [
                 'first_name' => $this->first_name,
                 'last_name' => $this->last_name,
                 'email' => $this->email,
@@ -335,7 +451,21 @@ class Client extends Component
                 'state' => $this->state,
                 'parent_id' => $this->parent_id,
                 'updated_by' => Auth::id(),
-            ]);
+            ];
+
+            if ($this->avatar) {
+                if ($client->avatar && str_starts_with($client->avatar, 'storage/')) {
+                    $relativePath = str_replace('storage/', '', $client->avatar);
+                    if (Storage::disk('public')->exists($relativePath)) {
+                        Storage::disk('public')->delete($relativePath);
+                    }
+                }
+
+                $path = $this->avatar->store('client-avatars', 'public');
+                $updateData['avatar'] = 'storage/' . $path;
+            }
+
+            $client->update($updateData);
 
             logActivity('Modification d\'un client', [
                 'id' => $client->id,
@@ -464,13 +594,44 @@ class Client extends Component
             'with_parent' => ClientModel::whereNotNull('parent_id')->count(),
         ];
 
-        // Get all clients for parent selection (excluding the current client in edit mode)
-        $availableParents = ClientModel::active()
-            ->when($this->clientId, function ($query) {
-                $query->where('id', '!=', $this->clientId);
+        $availableParentsBaseQuery = ClientModel::active()
+            ->when($this->clientId, fn($query) => $query->where('id', '!=', $this->clientId));
+
+        $term = trim((string) $this->parentSearch);
+
+        $parentCandidates = (clone $availableParentsBaseQuery)
+            ->when($term !== '', function ($query) use ($term) {
+                $query->where(function ($q) use ($term) {
+                    $q->where('code', 'like', '%' . $term . '%')
+                        ->orWhere('first_name', 'like', '%' . $term . '%')
+                        ->orWhere('last_name', 'like', '%' . $term . '%')
+                        ->orWhere('telephone', 'like', '%' . $term . '%')
+                        ->orWhere('email', 'like', '%' . $term . '%');
+                });
             })
             ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->limit(25)
             ->get();
+
+        $mustIncludeIds = collect([$this->parent_id, $this->selectedParentId])
+            ->filter()
+            ->map(fn($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($mustIncludeIds->isNotEmpty()) {
+            $selectedParents = (clone $availableParentsBaseQuery)
+                ->whereIn('id', $mustIncludeIds->all())
+                ->get();
+
+            $availableParents = $selectedParents
+                ->concat($parentCandidates)
+                ->unique('id')
+                ->values();
+        } else {
+            $availableParents = $parentCandidates;
+        }
 
         // Get available client codes for the current user
         $availableCodes = ClientCodeModel::availableForUser(Auth::id())

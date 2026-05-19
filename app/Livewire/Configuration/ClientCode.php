@@ -15,6 +15,8 @@ class ClientCode extends Component
 {
     use WithPagination;
 
+    protected $paginationTheme = 'bootstrap';
+
     public $search = '';
     public $perPage = 15;
     public $filterDate = '';
@@ -59,7 +61,7 @@ class ClientCode extends Component
             abort(403, 'Accès non autorisé.');
         }
         $this->generateDate = now()->format('Y-m-d');
-        $this->filterDate = now()->format('Y-m-d');
+        $this->filterDate = '';
     }
 
     // ── Generate Codes ──
@@ -176,7 +178,6 @@ class ClientCode extends Component
         if ($value) {
             $this->assignCodeIds = ClientCodeModel::available()
                 ->unassigned()
-                ->when($this->filterDate, fn($q) => $q->whereDate('generated_date', $this->filterDate))
                 ->pluck('id')
                 ->map(fn($id) => (string) $id)
                 ->toArray();
@@ -307,13 +308,16 @@ class ClientCode extends Component
             ->paginate($this->perPage);
 
         // Stats for the selected date
-        $dateFilter = $this->filterDate ?: now()->format('Y-m-d');
+        $dateFilter = $this->filterDate;
+        $statsQuery = ClientCodeModel::query()
+            ->when($dateFilter, fn($query) => $query->whereDate('generated_date', $dateFilter));
+
         $stats = [
-            'total' => ClientCodeModel::forDate($dateFilter)->count(),
-            'available' => ClientCodeModel::forDate($dateFilter)->available()->count(),
-            'assigned' => ClientCodeModel::forDate($dateFilter)->assigned()->available()->count(),
-            'used' => ClientCodeModel::forDate($dateFilter)->used()->count(),
-            'unassigned' => ClientCodeModel::forDate($dateFilter)->unassigned()->available()->count(),
+            'total' => (clone $statsQuery)->count(),
+            'available' => (clone $statsQuery)->available()->count(),
+            'assigned' => (clone $statsQuery)->assigned()->available()->count(),
+            'used' => (clone $statsQuery)->used()->count(),
+            'unassigned' => (clone $statsQuery)->unassigned()->available()->count(),
         ];
 
         // Get users for assignment dropdown
@@ -322,16 +326,19 @@ class ClientCode extends Component
         // Get unassigned available codes for the assign modal
         $unassignedCodes = ClientCodeModel::available()
             ->unassigned()
-            ->when($this->filterDate, fn($q) => $q->whereDate('generated_date', $this->filterDate))
             ->orderBy('code')
             ->get();
 
         // Per-user stats
         $userStats = User::where('status', true)
             ->withCount([
-                'clientCodes as total_codes' => fn($q) => $q->whereDate('generated_date', $dateFilter),
-                'clientCodes as available_codes' => fn($q) => $q->whereDate('generated_date', $dateFilter)->where('is_used', false),
-                'clientCodes as used_codes' => fn($q) => $q->whereDate('generated_date', $dateFilter)->where('is_used', true),
+                'clientCodes as total_codes' => fn($q) => $q->when($dateFilter, fn($sub) => $sub->whereDate('generated_date', $dateFilter)),
+                'clientCodes as available_codes' => fn($q) => $q
+                    ->when($dateFilter, fn($sub) => $sub->whereDate('generated_date', $dateFilter))
+                    ->where('is_used', false),
+                'clientCodes as used_codes' => fn($q) => $q
+                    ->when($dateFilter, fn($sub) => $sub->whereDate('generated_date', $dateFilter))
+                    ->where('is_used', true),
             ])
             ->having('total_codes', '>', 0)
             ->orderBy('name')

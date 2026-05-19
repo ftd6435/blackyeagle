@@ -197,8 +197,8 @@
                             </span>
                         @endif
                         @if (auth()->user()?->hasPermission('action.clients.create'))
-                            <button class="btn btn-primary px-4 d-flex align-items-center" wire:click="openCreateModal"
-                                @if (count($availableCodes) == 0) disabled @endif>
+                            <button class="btn btn-primary px-4 d-flex align-items-center"
+                                wire:click="openCreateModal">
                                 <i class="fas fa-user-plus me-2"></i>
                                 <span>Nouveau client</span>
                             </button>
@@ -263,16 +263,21 @@
                                         <div
                                             class="avatar-circle bg-gradient me-3
                                                     {{ $client->status ? 'bg-primary' : 'bg-secondary' }}">
-                                            <span class="text-white fw-bold">
-                                                {{ substr($client->first_name, 0, 1) }}{{ substr($client->last_name, 0, 1) }}
-                                            </span>
+                                            @if ($client->avatar)
+                                                <img src="{{ asset($client->avatar) }}" alt="Avatar"
+                                                    style="width: 45px; height: 45px; object-fit: cover;">
+                                            @else
+                                                <span class="text-white fw-bold">
+                                                    {{ substr($client->first_name, 0, 1) }}{{ substr($client->last_name, 0, 1) }}
+                                                </span>
+                                            @endif
                                         </div>
                                         <div>
                                             <div class="fw-semibold">{{ $client->first_name }}
                                                 {{ $client->last_name }}</div>
                                             <small class="text-muted">
                                                 <i
-                                                    class="fas fa-barcode d-none d-md-inline me-1"></i>{{ $client->code }}
+                                                    class="fas fa-barcode d-none d-md-inline me-1"></i>{{ $client->code ?: '—' }}
                                             </small>
                                         </div>
                                     </div>
@@ -296,7 +301,7 @@
                                             <div class="small">
                                                 <div class="fw-semibold">{{ $client->parent->first_name }}
                                                     {{ $client->parent->last_name }}</div>
-                                                <div class="text-muted">{{ $client->parent->code }}</div>
+                                                <div class="text-muted">{{ $client->parent->code ?: '—' }}</div>
                                             </div>
                                         </div>
                                     @else
@@ -343,6 +348,13 @@
                                             data-bs-placement="top" title="Assigner un parrain">
                                             <i class="fas fa-user-tie"></i>
                                         </button>
+                                        @if (!$client->code)
+                                            <button wire:click="openCodeModal({{ $client->id }})"
+                                                class="btn btn-sm btn-outline-success" data-bs-toggle="tooltip"
+                                                data-bs-placement="top" title="Assigner un code">
+                                                <i class="fas fa-barcode"></i>
+                                            </button>
+                                        @endif
                                         <button wire:click="openEditModal({{ $client->id }})"
                                             class="btn btn-sm btn-outline-primary" data-bs-toggle="tooltip"
                                             data-bs-placement="top" title="Modifier">
@@ -398,49 +410,92 @@
     @if ($showModal)
         <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
             <div class="modal-dialog modal-dialog-centered modal-xxl">
-                <div class="modal-content border-0 shadow-lg">
-                    <!-- Modal Header -->
-                    <div class="modal-header border-0 pb-0">
+                <div class="modal-content border-0 shadow-lg client-modal-content">
+                    <div class="modal-header border-0 client-modal-header">
                         <h5 class="modal-title fw-bold">
                             <i class="fas {{ $editMode ? 'fa-edit' : 'fa-user-plus' }} text-primary me-2"></i>
                             {{ $editMode ? 'Modifier le client' : 'Nouveau client' }}
                         </h5>
-                        <button type="button" class="btn-close" wire:click="closeModal"></button>
+                        <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
                     </div>
 
-                    <!-- Modal Body -->
-                    <div class="modal-body px-4 py-4">
+                    <div class="modal-body px-4 py-4 client-modal-body">
                         <form wire:submit.prevent="save">
                             <div class="row g-3">
-                                @if (!$editMode)
-                                    <!-- Client Code Selection -->
-                                    <div class="col-12">
-                                        <h6 class="fw-bold text-primary mb-3">
-                                            <i class="fas fa-barcode me-2"></i>Code Client
-                                        </h6>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">
-                                            Code <span class="text-danger">*</span>
-                                        </label>
-                                        <select class="form-select @error('client_code_id') is-invalid @enderror"
-                                            wire:model="client_code_id">
-                                            <option value="">Sélectionner un code</option>
-                                            @foreach ($availableCodes as $codeItem)
-                                                <option value="{{ $codeItem->id }}">{{ $codeItem->code }}</option>
-                                            @endforeach
-                                        </select>
-                                        @error('client_code_id')
-                                            <div class="text-danger small mt-1">
-                                                <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                <div class="col-12">
+                                    <div class="row g-3 align-items-start">
+                                        @if (!$editMode)
+                                            <div class="col-12 col-lg-8">
+                                                <h6 class="fw-bold text-primary mb-3">
+                                                    <i class="fas fa-barcode me-2"></i>Code Client
+                                                </h6>
+                                                <label class="form-label fw-semibold">
+                                                    Code <span class="text-muted small">(optionnel)</span>
+                                                </label>
+                                                <select
+                                                    class="form-select @error('client_code_id') is-invalid @enderror"
+                                                    wire:model="client_code_id">
+                                                    <option value="">Aucun (assigner plus tard)</option>
+                                                    @foreach ($availableCodes as $codeItem)
+                                                        <option value="{{ $codeItem->id }}">{{ $codeItem->code }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                                @error('client_code_id')
+                                                    <div class="text-danger small mt-1">
+                                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                                    </div>
+                                                @enderror
+                                                <small class="text-muted">
+                                                    <i
+                                                        class="fas fa-info-circle me-1"></i>{{ count($availableCodes) }}
+                                                    code(s) disponible(s)
+                                                </small>
                                             </div>
-                                        @enderror
-                                        <small class="text-muted">
-                                            <i class="fas fa-info-circle me-1"></i>{{ count($availableCodes) }}
-                                            code(s) disponible(s)
-                                        </small>
+                                        @endif
+
+                                        <div
+                                            class="col-12 col-lg-4 @if ($editMode) ms-lg-auto @endif">
+                                            <div class="d-flex justify-content-lg-end">
+                                                <div class="client-avatar-uploader" data-avatar-dropzone>
+                                                    <input id="client-avatar-input" type="file"
+                                                        class="d-none @error('avatar') is-invalid @enderror"
+                                                        wire:model="avatar" accept="image/*">
+                                                    <label for="client-avatar-input" class="client-avatar-dropzone">
+                                                        <div class="client-avatar-grid"></div>
+                                                        <div class="client-avatar-preview">
+                                                            @if ($avatarPreview)
+                                                                <img src="{{ $avatarPreview }}" alt="Avatar">
+                                                            @else
+                                                                <span class="client-avatar-initials">
+                                                                    {{ substr($first_name ?: '-', 0, 1) }}{{ substr($last_name ?: '-', 0, 1) }}
+                                                                </span>
+                                                            @endif
+                                                        </div>
+                                                        <div class="client-avatar-meta">
+                                                            <div class="client-avatar-title">Avatar</div>
+                                                            <div class="client-avatar-subtitle">Glisser-déposer ou
+                                                                cliquer</div>
+                                                            <div class="client-avatar-hint">PNG, JPG — max 2 Mo</div>
+                                                        </div>
+                                                    </label>
+                                                    @if ($avatarPreview)
+                                                        <button type="button"
+                                                            class="btn btn-sm btn-outline-danger client-avatar-remove"
+                                                            wire:click="removeAvatar">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                            @error('avatar')
+                                                <div class="text-danger small mt-2">
+                                                    <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                                </div>
+                                            @enderror
+                                        </div>
                                     </div>
-                                @endif
+                                </div>
 
                                 <!-- Personal Information Section -->
                                 <div class="col-12">
@@ -518,7 +573,7 @@
                                     <label class="form-label fw-semibold">Téléphone</label>
                                     <input type="text"
                                         class="form-control @error('telephone') is-invalid @enderror"
-                                        wire:model="telephone" placeholder="+237 6XX XX XX XX">
+                                        wire:model="telephone" placeholder="+224 6XX XX XX XX">
                                     @error('telephone')
                                         <div class="text-danger small mt-1">
                                             <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
@@ -579,16 +634,47 @@
                                 <!-- Parent -->
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold">Parrain</label>
-                                    <select class="form-select @error('parent_id') is-invalid @enderror"
-                                        wire:model="parent_id">
-                                        <option value="">Aucun parrain</option>
-                                        @foreach ($availableParents as $parent)
-                                            <option value="{{ $parent->id }}">
-                                                {{ $parent->first_name }} {{ $parent->last_name }}
-                                                ({{ $parent->code }})
-                                            </option>
-                                        @endforeach
-                                    </select>
+                                    <input type="hidden" wire:model="parent_id">
+                                    <div class="dropdown w-100">
+                                        <button type="button"
+                                            class="btn w-100 text-start d-flex justify-content-between align-items-center border @error('parent_id') border-danger @else border-color @enderror"
+                                            data-bs-toggle="dropdown" aria-expanded="false">
+                                            <span class="text-truncate">
+                                                @php
+                                                    $selectedParent = $parent_id
+                                                        ? $availableParents->firstWhere('id', (int) $parent_id)
+                                                        : null;
+                                                @endphp
+                                                {{ $selectedParent ? $selectedParent->first_name . ' ' . $selectedParent->last_name . ' (' . ($selectedParent->code ?: '—') . ')' : 'Aucun parrain' }}
+                                            </span>
+                                            <i class="fas fa-chevron-down text-muted ms-2"></i>
+                                        </button>
+                                        <div class="dropdown-menu w-100 p-2 client-select-menu">
+                                            <div class="client-select-search keep-open">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text bg-white">
+                                                        <i class="fas fa-search text-muted"></i>
+                                                    </span>
+                                                    <input type="search" class="form-control"
+                                                        placeholder="Rechercher..."
+                                                        wire:model.live.debounce.300ms="parentSearch">
+                                                </div>
+                                            </div>
+                                            <div class="client-select-list">
+                                                <button type="button" class="dropdown-item"
+                                                    wire:click="$set('parent_id', '')">
+                                                    Aucun parrain
+                                                </button>
+                                                @foreach ($availableParents as $parent)
+                                                    <button type="button" class="dropdown-item text-truncate"
+                                                        wire:click="$set('parent_id', '{{ $parent->id }}')">
+                                                        {{ $parent->first_name }} {{ $parent->last_name }}
+                                                        ({{ $parent->code ?: '—' }})
+                                                    </button>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    </div>
                                     @error('parent_id')
                                         <div class="text-danger small mt-1">
                                             <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
@@ -622,7 +708,7 @@
                                     <label class="form-label fw-semibold">Téléphone du Proche</label>
                                     <input type="text"
                                         class="form-control @error('relative_telephone') is-invalid @enderror"
-                                        wire:model="relative_telephone" placeholder="+237 6XX XX XX XX">
+                                        wire:model="relative_telephone" placeholder="+224 6XX XX XX XX">
                                     @error('relative_telephone')
                                         <div class="text-danger small mt-1">
                                             <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
@@ -633,12 +719,11 @@
                         </form>
                     </div>
 
-                    <!-- Modal Footer -->
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closeModal">
+                    <div class="modal-footer border-0 client-modal-footer">
+                        <button type="button" class="btn btn-outline-light" wire:click="closeModal">
                             <i class="fas fa-times me-1"></i> Annuler
                         </button>
-                        <button type="button" class="btn btn-primary" wire:click="save"
+                        <button type="button" class="btn btn-light client-modal-primary-btn" wire:click="save"
                             wire:loading.attr="disabled">
                             <span wire:loading.remove wire:target="save">
                                 <i class="fas {{ $editMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
@@ -659,37 +744,121 @@
     @if ($showParentModal)
         <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
             <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header border-0 pb-0">
+                <div class="modal-content border-0 shadow-lg client-modal-content">
+                    <div class="modal-header border-0 client-modal-header">
                         <h5 class="modal-title fw-bold">
                             <i class="fas fa-user-tie text-primary me-2"></i>
                             Assigner un Parrain
                         </h5>
-                        <button type="button" class="btn-close" wire:click="closeModal"></button>
+                        <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
                     </div>
 
-                    <div class="modal-body px-4 py-4">
+                    <div class="modal-body px-4 py-4 client-modal-body">
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle me-2"></i>
                             Sélectionnez un parrain pour ce client. Laissez vide pour retirer le parrain actuel.
                         </div>
 
                         <label class="form-label fw-semibold">Parrain</label>
-                        <select class="form-select form-select-lg" wire:model="selectedParentId">
-                            <option value="">Aucun parrain</option>
-                            @foreach ($availableParents as $parent)
-                                <option value="{{ $parent->id }}">
-                                    {{ $parent->first_name }} {{ $parent->last_name }} ({{ $parent->code }})
-                                </option>
-                            @endforeach
-                        </select>
+                        <input type="hidden" wire:model="selectedParentId">
+                        <div class="dropdown w-100">
+                            <button type="button"
+                                class="btn w-100 text-start d-flex justify-content-between align-items-center border border-color"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="text-truncate">
+                                    @php
+                                        $selectedParrain = $selectedParentId
+                                            ? $availableParents->firstWhere('id', (int) $selectedParentId)
+                                            : null;
+                                    @endphp
+                                    {{ $selectedParrain ? $selectedParrain->first_name . ' ' . $selectedParrain->last_name . ' (' . ($selectedParrain->code ?: '—') . ')' : 'Aucun parrain' }}
+                                </span>
+                                <i class="fas fa-chevron-down text-muted ms-2"></i>
+                            </button>
+                            <div class="dropdown-menu w-100 p-2 client-select-menu">
+                                <div class="client-select-search keep-open">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-white">
+                                            <i class="fas fa-search text-muted"></i>
+                                        </span>
+                                        <input type="search" class="form-control" placeholder="Rechercher..."
+                                            wire:model.live.debounce.300ms="parentSearch">
+                                    </div>
+                                </div>
+                                <div class="client-select-list">
+                                    <button type="button" class="dropdown-item"
+                                        wire:click="$set('selectedParentId', '')">
+                                        Aucun parrain
+                                    </button>
+                                    @foreach ($availableParents as $parent)
+                                        <button type="button" class="dropdown-item text-truncate"
+                                            wire:click="$set('selectedParentId', '{{ $parent->id }}')">
+                                            {{ $parent->first_name }} {{ $parent->last_name }}
+                                            ({{ $parent->code ?: '—' }})
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-secondary" wire:click="closeModal">
+                    <div class="modal-footer border-0 client-modal-footer">
+                        <button type="button" class="btn btn-outline-light" wire:click="closeModal">
                             <i class="fas fa-times me-1"></i> Annuler
                         </button>
-                        <button type="button" class="btn btn-primary" wire:click="assignParent">
+                        <button type="button" class="btn btn-light client-modal-primary-btn"
+                            wire:click="assignParent">
+                            <i class="fas fa-check me-1"></i> Assigner
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- Assign Code Modal -->
+    @if ($showCodeModal)
+        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg client-modal-content">
+                    <div class="modal-header border-0 client-modal-header">
+                        <h5 class="modal-title fw-bold">
+                            <i class="fas fa-barcode text-success me-2"></i>
+                            Assigner un Code
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
+                    </div>
+
+                    <div class="modal-body px-4 py-4 client-modal-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Sélectionnez un code disponible pour officialiser ce client.
+                        </div>
+
+                        <label class="form-label fw-semibold">Code disponible</label>
+                        <select class="form-select form-select-lg @error('selectedClientCodeId') is-invalid @enderror"
+                            wire:model="selectedClientCodeId">
+                            <option value="">Sélectionner un code</option>
+                            @foreach ($availableCodes as $codeItem)
+                                <option value="{{ $codeItem->id }}">{{ $codeItem->code }}</option>
+                            @endforeach
+                        </select>
+                        @error('selectedClientCodeId')
+                            <div class="text-danger small mt-2">
+                                <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                            </div>
+                        @enderror
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>{{ count($availableCodes) }} code(s) disponible(s)
+                        </small>
+                    </div>
+
+                    <div class="modal-footer border-0 client-modal-footer">
+                        <button type="button" class="btn btn-outline-light" wire:click="closeModal">
+                            <i class="fas fa-times me-1"></i> Annuler
+                        </button>
+                        <button type="button" class="btn btn-light client-modal-primary-btn"
+                            wire:click="assignClientCode" @if (empty($selectedClientCodeId)) disabled @endif>
                             <i class="fas fa-check me-1"></i> Assigner
                         </button>
                     </div>
@@ -709,6 +878,7 @@
             justify-content: center;
             border-radius: 50%;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
         }
 
         /* Hover effects */
@@ -730,5 +900,243 @@
             background-color: #f8f9fa;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         }
+
+        .client-modal-content {
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
+        .client-modal-header {
+            flex: 0 0 auto;
+            padding: 1rem 1.25rem;
+            background: var(--primary-gradient);
+            color: #fff;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+        }
+
+        .client-modal-header .modal-title {
+            color: #fff;
+        }
+
+        .client-modal-header .text-primary {
+            color: rgba(255, 255, 255, 0.9) !important;
+        }
+
+        .client-modal-body {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            background: #fff;
+        }
+
+        .client-modal-footer {
+            flex: 0 0 auto;
+            padding: 0.9rem 1.25rem;
+            background: #D4D3DC;
+            box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.12);
+        }
+
+        .client-modal-footer .btn {
+            border-radius: 12px;
+            padding: 0.6rem 1.1rem;
+            font-weight: 600;
+        }
+
+        .client-modal-primary-btn {
+            background: var(--primary-gradient);
+            border: none;
+            color: #fff;
+        }
+
+        .client-modal-primary-btn:hover,
+        .client-modal-primary-btn:focus {
+            background: var(--primary-gradient);
+            color: #fff;
+        }
+
+        .client-modal-primary-btn:disabled {
+            opacity: 0.65;
+        }
+
+        .client-avatar-uploader {
+            position: relative;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .client-avatar-dropzone {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-radius: 16px;
+            border: 1px dashed rgba(78, 84, 200, 0.35);
+            background: rgba(78, 84, 200, 0.06);
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+
+        .client-avatar-dropzone:hover {
+            border-color: rgba(78, 84, 200, 0.55);
+            box-shadow: 0 10px 22px rgba(17, 24, 39, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .client-avatar-dropzone.is-dragover {
+            border-color: rgba(16, 185, 129, 0.7);
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        .client-avatar-grid {
+            position: absolute;
+            inset: 0;
+            opacity: 0.35;
+            background-image:
+                linear-gradient(to right, rgba(78, 84, 200, 0.10) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(78, 84, 200, 0.10) 1px, transparent 1px);
+            background-size: 16px 16px;
+            pointer-events: none;
+        }
+
+        .client-avatar-preview {
+            position: relative;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: var(--primary-gradient);
+            box-shadow: 0 10px 18px rgba(17, 24, 39, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+        }
+
+        .client-avatar-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .client-avatar-initials {
+            color: #fff;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+        }
+
+        .client-avatar-meta {
+            position: relative;
+            min-width: 0;
+        }
+
+        .client-avatar-title {
+            font-weight: 800;
+            color: var(--text-dark);
+            line-height: 1.1;
+        }
+
+        .client-avatar-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .client-avatar-hint {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-top: 2px;
+        }
+
+        .client-avatar-remove {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.85);
+            border-color: rgba(239, 68, 68, 0.35);
+        }
+
+        .client-select-menu {
+            border-radius: 14px;
+            border: 1px solid rgba(17, 24, 39, 0.08);
+            box-shadow: 0 18px 40px rgba(17, 24, 39, 0.14);
+        }
+
+        .client-select-search {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #fff;
+            padding-bottom: 8px;
+        }
+
+        .client-select-list {
+            max-height: 260px;
+            overflow-y: auto;
+        }
     </style>
 </div>
+
+@script
+    <script>
+        if (!window.__clientAvatarDropzoneInit) {
+            window.__clientAvatarDropzoneInit = true;
+
+            const resolveDropzone = (target) => target && target.closest ? target.closest('[data-avatar-dropzone]') : null;
+
+            const setDragState = (dropzone, isDragOver) => {
+                const label = dropzone ? dropzone.querySelector('.client-avatar-dropzone') : null;
+                if (!label) return;
+                label.classList.toggle('is-dragover', isDragOver);
+            };
+
+            document.addEventListener('dragover', (e) => {
+                const dropzone = resolveDropzone(e.target);
+                if (!dropzone) return;
+                e.preventDefault();
+                setDragState(dropzone, true);
+            });
+
+            document.addEventListener('dragleave', (e) => {
+                const dropzone = resolveDropzone(e.target);
+                if (!dropzone) return;
+                setDragState(dropzone, false);
+            });
+
+            document.addEventListener('drop', (e) => {
+                const dropzone = resolveDropzone(e.target);
+                if (!dropzone) return;
+                e.preventDefault();
+                setDragState(dropzone, false);
+
+                const input = dropzone.querySelector('input[type="file"]');
+                if (!input || !e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length < 1) return;
+
+                const dt = new DataTransfer();
+                dt.items.add(e.dataTransfer.files[0]);
+                input.files = dt.files;
+                input.dispatchEvent(new Event('change', {
+                    bubbles: true
+                }));
+            });
+
+            document.addEventListener('click', (e) => {
+                if (e.target && e.target.closest && e.target.closest('.keep-open')) {
+                    e.stopPropagation();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.target && e.target.closest && e.target.closest('.keep-open')) {
+                    e.stopPropagation();
+                }
+            });
+        }
+    </script>
+@endscript

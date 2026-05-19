@@ -76,9 +76,10 @@ class Compte extends Component
         if ($this->filterDateTo) {
             $bookingPaymentsQuery->whereDate('payment_date', '<=', $this->filterDateTo);
         }
-        $bookingPayments = $bookingPaymentsQuery->get();
-        $totalBookingPayments = $bookingPayments->sum('amount_paid');
-        $bookingPaymentsCount = $bookingPayments->count();
+        $totalBookingPayments = (clone $bookingPaymentsQuery)->sum('amount_paid');
+        $normalBookingPayments = (clone $bookingPaymentsQuery)->where('is_old_payment', false)->sum('amount_paid');
+        $oldBookingPayments = (clone $bookingPaymentsQuery)->where('is_old_payment', true)->sum('amount_paid');
+        $bookingPaymentsCount = (clone $bookingPaymentsQuery)->count();
 
         // Client Operations
         $clientOperationsQuery = OperationClientModel::with('typeOperation');
@@ -131,6 +132,8 @@ class Compte extends Component
         return view('livewire.comptabilite.compte', [
             'bookingPaymentsCount' => $bookingPaymentsCount,
             'totalBookingPayments' => $totalBookingPayments,
+            'normalBookingPayments' => $normalBookingPayments,
+            'oldBookingPayments' => $oldBookingPayments,
             'clientOperationsCount' => $clientOperations->count(),
             'clientEntries' => $clientEntries,
             'clientExits' => $clientExits,
