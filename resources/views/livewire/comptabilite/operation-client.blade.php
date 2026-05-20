@@ -343,16 +343,42 @@
                                 <label class="form-label fw-semibold">
                                     Client <span class="text-danger">*</span>
                                 </label>
-                                <select class="form-select @error('client_id') is-invalid @enderror"
-                                    wire:model="client_id">
-                                    <option value="">-- Sélectionner un client --</option>
-                                    @foreach ($clients as $client)
-                                        <option value="{{ $client->id }}">
-                                            {{ $client->first_name }} {{ $client->last_name }}
-                                            ({{ $client->code }})
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <input type="hidden" wire:model="client_id">
+                                <div class="dropdown w-100">
+                                    <button type="button"
+                                        class="btn w-100 text-start d-flex justify-content-between align-items-center border @error('client_id') border-danger @else border-color @enderror"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                        <span class="text-truncate">
+                                            @php
+                                                $selectedClient = $client_id
+                                                    ? $clientOptions->firstWhere('id', (int) $client_id)
+                                                    : null;
+                                            @endphp
+                                            {{ $selectedClient ? $selectedClient->first_name . ' ' . $selectedClient->last_name . ' (' . ($selectedClient->code ?: '—') . ')' : '— Sélectionner un client —' }}
+                                        </span>
+                                        <i class="fas fa-chevron-down text-muted ms-2"></i>
+                                    </button>
+                                    <div class="dropdown-menu w-100 p-2 client-select-menu">
+                                        <div class="client-select-search keep-open">
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text bg-white">
+                                                    <i class="fas fa-search text-muted"></i>
+                                                </span>
+                                                <input type="search" class="form-control" placeholder="Rechercher..."
+                                                    wire:model.live.debounce.300ms="clientSearch">
+                                            </div>
+                                        </div>
+                                        <div class="client-select-list">
+                                            @foreach ($clientOptions as $client)
+                                                <button type="button" class="dropdown-item text-truncate"
+                                                    wire:click="$set('client_id', '{{ $client->id }}')">
+                                                    {{ $client->first_name }} {{ $client->last_name }}
+                                                    ({{ $client->code ?: '—' }})
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
                                 @error('client_id')
                                     <div class="text-danger small mt-1">
                                         <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
@@ -503,10 +529,45 @@
         .btn-group .btn {
             padding: 0.375rem 0.75rem;
         }
+
+        .client-select-menu {
+            border-radius: 14px;
+            border: 1px solid rgba(17, 24, 39, 0.08);
+            box-shadow: 0 18px 40px rgba(17, 24, 39, 0.14);
+        }
+
+        .client-select-search {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #fff;
+            padding-bottom: 8px;
+        }
+
+        .client-select-list {
+            max-height: 260px;
+            overflow-y: auto;
+        }
     </style>
 </div>
 
 <script>
+    if (!window.__keepOpenDropdownInit) {
+        window.__keepOpenDropdownInit = true;
+
+        document.addEventListener('click', (e) => {
+            if (e.target && e.target.closest && e.target.closest('.keep-open')) {
+                e.stopPropagation();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target && e.target.closest && e.target.closest('.keep-open')) {
+                e.stopPropagation();
+            }
+        });
+    }
+
     document.addEventListener('livewire:init', function() {
         // Success - Operation saved
         Livewire.on('operation-saved', (event) => {

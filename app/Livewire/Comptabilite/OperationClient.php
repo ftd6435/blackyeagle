@@ -27,6 +27,7 @@ class OperationClient extends Component
     public $editMode = false;
     public $operationId;
     public $client_id = '';
+    public $clientSearch = '';
     public $type_operation_id = '';
     public $amount = '';
     public $payment_method = 'cash';
@@ -174,6 +175,7 @@ class OperationClient extends Component
 
         $this->operationId = $operation->id;
         $this->client_id = $operation->client_id;
+        $this->clientSearch = '';
         $this->type_operation_id = $operation->type_operation_id;
         $this->amount = $operation->amount;
         $this->payment_method = $operation->payment_method;
@@ -258,6 +260,7 @@ class OperationClient extends Component
     {
         $this->operationId = null;
         $this->client_id = '';
+        $this->clientSearch = '';
         $this->type_operation_id = '';
         $this->amount = '';
         $this->payment_method = 'cash';
@@ -373,7 +376,27 @@ class OperationClient extends Component
 
         // Get active type operations and clients for dropdowns
         $typeOperations = TypeOperationModel::where('status', true)->orderBy('name')->get();
-        $clients = ClientModel::orderBy('first_name')->orderBy('last_name')->get();
+        $clientOptions = ClientModel::when($this->clientSearch, function ($query) {
+            $term = trim($this->clientSearch);
+            $query->where(function ($q) use ($term) {
+                $q->where('code', 'like', '%' . $term . '%')
+                    ->orWhere('first_name', 'like', '%' . $term . '%')
+                    ->orWhere('last_name', 'like', '%' . $term . '%')
+                    ->orWhere('telephone', 'like', '%' . $term . '%')
+                    ->orWhere('email', 'like', '%' . $term . '%');
+            });
+        })
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->limit(25)
+            ->get();
+
+        if ($this->client_id) {
+            $selectedClient = ClientModel::whereKey($this->client_id)->first();
+            if ($selectedClient && !$clientOptions->contains('id', $selectedClient->id)) {
+                $clientOptions->prepend($selectedClient);
+            }
+        }
 
         view()->share('title', "Gestion des Opérations Clients");
         view()->share('breadcrumb', "Comptabilité > Opérations Clients");
@@ -382,7 +405,7 @@ class OperationClient extends Component
             'operations' => $operations,
             'stats' => $stats,
             'typeOperations' => $typeOperations,
-            'clients' => $clients,
+            'clientOptions' => $clientOptions,
         ]);
     }
 }
