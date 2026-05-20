@@ -210,8 +210,8 @@ class Product extends Component
             'total_value' => ProductModel::active()->sum('price'),
         ];
 
-        view()->share('title', "Gestion des Packages");
-        view()->share('breadcrumb', "Configuration > Packages");
+        \Illuminate\Support\Facades\View::share('title', "Gestion des Packages");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Configuration > Packages");
 
         return view('livewire.product', [
             'products' => $products,

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Profile;
 
+use App\Models\User;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Auth;
@@ -13,7 +14,7 @@ class UpdateProfile extends Component
 {
     use WithFileUploads;
 
-    public $user;
+    public User $user;
     public $name;
     public $email;
     public $telephone;
@@ -37,7 +38,9 @@ class UpdateProfile extends Component
 
     public function mount()
     {
-        $this->user = Auth::user();
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403, 'Unauthorized.');
+        $this->user = $user;
         $this->name = $this->user->name;
         $this->email = $this->user->email;
         $this->telephone = $this->user->telephone;
@@ -218,8 +221,8 @@ class UpdateProfile extends Component
 
     public function render()
     {
-        view()->share('title', "Profil utilisateur");
-        view()->share('breadcrumb', "Profil");
+        \Illuminate\Support\Facades\View::share('title', "Profil utilisateur");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Profil");
 
         return view('livewire.profile.update-profile');
     }

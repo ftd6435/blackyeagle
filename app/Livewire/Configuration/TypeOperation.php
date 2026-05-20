@@ -215,8 +215,8 @@ class TypeOperation extends Component
                 : 0,
         ];
 
-        view()->share('title', "Gestion des Types d'Opérations");
-        view()->share('breadcrumb', "Configuration > Types d'Opérations");
+        \Illuminate\Support\Facades\View::share('title', "Gestion des Types d'Opérations");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Configuration > Types d'Opérations");
 
         return view('livewire.configuration.type-operation', [
             'typeOperations' => $typeOperations,

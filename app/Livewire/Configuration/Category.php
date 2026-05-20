@@ -404,8 +404,8 @@ class Category extends Component
                 ->get();
         }
 
-        view()->share('title', "Gestion des Catégories");
-        view()->share('breadcrumb', "Catégories");
+        \Illuminate\Support\Facades\View::share('title', "Gestion des Catégories");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Catégories");
 
         return view('livewire.configuration.category', [
             'categories' => $categories,

@@ -227,8 +227,8 @@ class Dashboard extends Component
         );
         $profitGrowth = $prevMonthProfit != 0 ? (($monthProfit - $prevMonthProfit) / abs($prevMonthProfit)) * 100 : 0;
 
-        view()->share('title', "Tableau de Bord");
-        view()->share('breadcrumb', "Accueil");
+        \Illuminate\Support\Facades\View::share('title', "Tableau de Bord");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Accueil");
 
         return view('livewire.dashboard', [
             'totalClients' => $totalClients,

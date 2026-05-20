@@ -941,8 +941,8 @@ class AchatProduct extends Component
             'pending_bookings' => BookingModel::where('payment_status', 'pending')->count(),
         ];
 
-        view()->share('title', "Gestion des Ventes");
-        view()->share('breadcrumb', "Vente > Produits");
+        \Illuminate\Support\Facades\View::share('title', "Gestion des Ventes");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Vente > Produits");
 
         return view('livewire.achat-product', [
             'bookings' => $bookings,

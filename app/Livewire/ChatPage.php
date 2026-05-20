@@ -592,8 +592,8 @@ class ChatPage extends Component
 
     public function render()
     {
-        view()->share('title', 'Chats');
-        view()->share('breadcrumb', 'Communication > Chats');
+        \Illuminate\Support\Facades\View::share('title', 'Chats');
+        \Illuminate\Support\Facades\View::share('breadcrumb', 'Communication > Chats');
 
         $activeChat = $this->currentChat();
         $currentUserId = Auth::id();

@@ -120,8 +120,8 @@ class PaymentsList extends Component
 
         $hasFilters = $this->search || $this->dateFrom || $this->dateTo || $this->paymentMethodFilter || $this->clientFilter;
 
-        view()->share('title', "Liste des Paiements");
-        view()->share('breadcrumb', "Achat Produits > Paiements");
+        \Illuminate\Support\Facades\View::share('title', "Liste des Paiements");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Achat Produits > Paiements");
 
         return view('livewire.vente.payments-list', [
             'payments' => $payments,

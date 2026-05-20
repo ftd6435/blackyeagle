@@ -256,8 +256,8 @@ class CategoryClients extends Component
                 ->whereNull('client_categories.subcategory_id');
         })->count();
 
-        view()->share('title', $category->name . ' â€” Clients');
-        view()->share('breadcrumb', 'Clients / ' . $category->name);
+        \Illuminate\Support\Facades\View::share('title', $category->name . ' â€” Clients');
+        \Illuminate\Support\Facades\View::share('breadcrumb', 'Clients / ' . $category->name);
 
         return view('livewire.clients.category-clients', [
             'category' => $category,

@@ -138,8 +138,8 @@ class BookingsList extends Component
 
         $hasFilters = $this->search || $this->dateFrom || $this->dateTo || $this->statusFilter || $this->paymentStatusFilter || $this->clientFilter || $this->productFilter;
 
-        view()->share('title', "Liste des Réservations");
-        view()->share('breadcrumb', "Achat Produits > Réservations");
+        \Illuminate\Support\Facades\View::share('title', "Liste des Réservations");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Achat Produits > Réservations");
 
         return view('livewire.vente.bookings-list', [
             'bookings' => $bookings,

@@ -127,8 +127,8 @@ class ClientProfile extends Component
             ->orderBy('operation_date', 'desc')
             ->paginate($this->operationsPerPage, ['*'], 'operationsPage');
 
-        view()->share('title', "Profil du Client");
-        view()->share('breadcrumb', "Clients > Profil du Client");
+        \Illuminate\Support\Facades\View::share('title', "Profil du Client");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Clients > Profil du Client");
 
         return view('livewire.clients.client-profile', [
             'bookings' => $bookings,

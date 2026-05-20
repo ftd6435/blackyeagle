@@ -638,8 +638,8 @@ class Client extends Component
             ->orderBy('code')
             ->get();
 
-        view()->share('title', "Liste Générale des Clients");
-        view()->share('breadcrumb', "Clients / Liste Générale");
+        \Illuminate\Support\Facades\View::share('title', "Liste Générale des Clients");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Clients / Liste Générale");
 
         return view('livewire.clients.client', [
             'clients' => $clients,

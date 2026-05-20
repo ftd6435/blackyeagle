@@ -153,8 +153,8 @@ class Audit extends Component
                 ->count(),
         ];
 
-        view()->share('title', "Journal d'Audit");
-        view()->share('breadcrumb', "Paramètres > Audit");
+        \Illuminate\Support\Facades\View::share('title', "Journal d'Audit");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Paramètres > Audit");
 
         return view('livewire.profile.audit', [
             'logs' => $logs,

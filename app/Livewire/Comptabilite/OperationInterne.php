@@ -355,8 +355,8 @@ class OperationInterne extends Component
         // Get active type operations for dropdown
         $typeOperations = TypeOperationModel::where('status', true)->orderBy('name')->get();
 
-        view()->share('title', "Gestion des Opérations Internes");
-        view()->share('breadcrumb', "Comptabilité > Opérations Internes");
+        \Illuminate\Support\Facades\View::share('title', "Gestion des Opérations Internes");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Comptabilité > Opérations Internes");
 
         return view('livewire.comptabilite.operation-interne', [
             'operations' => $operations,

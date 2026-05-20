@@ -218,8 +218,8 @@ class Inscription extends Component
             ->orderBy('first_name')
             ->get();
 
-        view()->share('title', 'Inscription Clients');
-        view()->share('breadcrumb', 'Clients / Inscription');
+        \Illuminate\Support\Facades\View::share('title', 'Inscription Clients');
+        \Illuminate\Support\Facades\View::share('breadcrumb', 'Clients / Inscription');
 
         return view('livewire.clients.inscription', [
             'clients' => $clients,

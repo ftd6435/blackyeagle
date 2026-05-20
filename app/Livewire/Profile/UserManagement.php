@@ -271,8 +271,8 @@ class UserManagement extends Component
             ->orderBy('created_at', 'desc')
             ->paginate($this->perPage);
 
-        view()->share('title', "Gestion des Utilisateurs");
-        view()->share('breadcrumb', "Utilisateurs");
+        \Illuminate\Support\Facades\View::share('title', "Gestion des Utilisateurs");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Utilisateurs");
 
         return view('livewire.profile.user-management', [
             'users' => $users,

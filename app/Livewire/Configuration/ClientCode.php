@@ -344,8 +344,8 @@ class ClientCode extends Component
             ->orderBy('name')
             ->get();
 
-        view()->share('title', 'Codes Clients');
-        view()->share('breadcrumb', 'Configuration / Codes Clients');
+        \Illuminate\Support\Facades\View::share('title', 'Codes Clients');
+        \Illuminate\Support\Facades\View::share('breadcrumb', 'Configuration / Codes Clients');
 
         return view('livewire.configuration.client-code', [
             'codes' => $codes,

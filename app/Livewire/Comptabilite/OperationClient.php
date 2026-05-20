@@ -398,8 +398,8 @@ class OperationClient extends Component
             }
         }
 
-        view()->share('title', "Gestion des Opérations Clients");
-        view()->share('breadcrumb', "Comptabilité > Opérations Clients");
+        \Illuminate\Support\Facades\View::share('title', "Gestion des Opérations Clients");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Comptabilité > Opérations Clients");
 
         return view('livewire.comptabilite.operation-client', [
             'operations' => $operations,

@@ -126,8 +126,8 @@ class Compte extends Component
         $totalExits = $clientExits + $interneExits;
         $globalBalance = $totalEntries - $totalExits;
 
-        view()->share('title', "Compte de Résultat");
-        view()->share('breadcrumb', "Comptabilité > Compte de Résultat");
+        \Illuminate\Support\Facades\View::share('title', "Compte de Résultat");
+        \Illuminate\Support\Facades\View::share('breadcrumb', "Comptabilité > Compte de Résultat");
 
         return view('livewire.comptabilite.compte', [
             'bookingPaymentsCount' => $bookingPaymentsCount,
