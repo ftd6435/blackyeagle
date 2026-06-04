@@ -22,6 +22,7 @@ use App\Livewire\Product;
 use App\Livewire\Profile\Audit;
 use App\Livewire\Profile\UpdateProfile;
 use App\Livewire\Profile\UserManagement;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -59,7 +60,7 @@ Route::get('logout', [AuthenticatedSessionController::class, 'destroy'])
 Route::middleware(['auth', 'route.access'])->group(function () {
     Route::get('/', function () {
         /** @var \App\Models\User $user */
-        $user = auth()->user();
+        $user = Auth::user();
 
         if ($user->canAccessRoute('dashboard')) {
             return redirect('/dashboard');

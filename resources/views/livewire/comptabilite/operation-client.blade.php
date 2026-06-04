@@ -264,15 +264,22 @@
                                     </td>
                                     <td>
                                         <small class="text-muted">
-                                            {{ $operation->description ?: 'Aucune description' }}
+                                            {{ $operation->description ? Str::limit($operation->description, 30) : 'Aucune description' }}
                                         </small>
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-outline-primary"
-                                            wire:click="openEditModal({{ $operation->id }})" data-bs-toggle="tooltip"
-                                            title="Modifier">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
+                                        <div class="btn-group" role="group">
+                                            <button class="btn btn-sm btn-outline-secondary"
+                                                wire:click="openDetailModal({{ $operation->id }})"
+                                                data-bs-toggle="tooltip" title="Voir détails">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-primary"
+                                                wire:click="openEditModal({{ $operation->id }})" data-bs-toggle="tooltip"
+                                                title="Modifier">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
@@ -511,6 +518,132 @@
         </div>
     </div>
 
+    <div x-data="{ open: @entangle('showDetailModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
+        class="modal fade" :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closeDetailModal()">
+        <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas fa-eye me-2"></i>Détail de l'opération
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" wire:click="closeDetailModal"></button>
+                </div>
+
+                <div class="modal-body p-4 app-modal-body">
+                    @php
+                        $methodLabels = [
+                            'cash' => 'Espèces',
+                            'bank_transfer' => 'Virement',
+                            'mobile_money' => 'Mobile Money',
+                            'check' => 'Chèque',
+                            'other' => 'Autre',
+                        ];
+                        $methodColors = [
+                            'cash' => 'success',
+                            'bank_transfer' => 'primary',
+                            'mobile_money' => 'info',
+                            'check' => 'warning',
+                            'other' => 'secondary',
+                        ];
+                        $detail = $detailOperation ?? [];
+                        $nature = $detail['type_nature'] ?? null;
+                    @endphp
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="text-muted small">Référence</div>
+                            <div class="fw-semibold">
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary">
+                                    {{ $detail['reference'] ?? '—' }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small">Date</div>
+                            <div class="fw-semibold">{{ $detail['operation_date'] ?? '—' }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small">Client</div>
+                            <div class="fw-semibold">
+                                {{ $detail['client_name'] ?? '—' }}
+                                @if (!empty($detail['client_code']))
+                                    <span class="text-muted">({{ $detail['client_code'] }})</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="text-muted small">Type</div>
+                            <div class="fw-semibold">
+                                @if ($nature === 1)
+                                    <span class="badge bg-success-subtle text-success border border-success">
+                                        <i class="fas fa-arrow-down me-1"></i>{{ $detail['type_name'] ?? '—' }}
+                                    </span>
+                                @elseif ($nature === 0)
+                                    <span class="badge bg-danger-subtle text-danger border border-danger">
+                                        <i class="fas fa-arrow-up me-1"></i>{{ $detail['type_name'] ?? '—' }}
+                                    </span>
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small">Montant</div>
+                            <div class="fw-bold text-success">
+                                {{ isset($detail['amount']) ? number_format((float) $detail['amount'], 0, ',', ' ') : '0' }}
+                                GNF
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small">Mode</div>
+                            <div class="fw-semibold">
+                                @php
+                                    $method = $detail['payment_method'] ?? null;
+                                @endphp
+                                @if ($method)
+                                    <span class="badge bg-{{ $methodColors[$method] ?? 'secondary' }}">
+                                        {{ $methodLabels[$method] ?? $method }}
+                                    </span>
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="text-muted small mb-1">Description</div>
+                            <div class="bg-light rounded-3 p-3" style="white-space: pre-wrap;">
+                                {{ $detail['description'] ?? '—' }}
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="text-muted small">Créé par</div>
+                            <div class="fw-semibold">{{ $detail['created_by'] ?? '—' }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-muted small">Modifié par</div>
+                            <div class="fw-semibold">{{ $detail['updated_by'] ?? '—' }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" wire:click="closeDetailModal">
+                        <i class="fas fa-times me-2"></i>Fermer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Custom Styles -->
     <style>
         .hover-lift {
@@ -549,48 +682,48 @@
             overflow-y: auto;
         }
     </style>
+
+    @script
+        <script>
+            if (!window.__keepOpenDropdownInit) {
+                window.__keepOpenDropdownInit = true;
+
+                document.addEventListener('click', (e) => {
+                    if (e.target && e.target.closest && e.target.closest('.keep-open')) {
+                        e.stopPropagation();
+                    }
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.target && e.target.closest && e.target.closest('.keep-open')) {
+                        e.stopPropagation();
+                    }
+                });
+            }
+
+            document.addEventListener('livewire:init', function() {
+                Livewire.on('operation-saved', (event) => {
+                    Swal.fire({
+                        title: 'Succès !',
+                        text: event.message || 'Opération enregistrée avec succès.',
+                        icon: 'success',
+                        confirmButtonColor: '#3085d6',
+                        confirmButtonText: 'OK',
+                        timer: 3000,
+                        timerProgressBar: true
+                    });
+                });
+
+                Livewire.on('operation-error', (event) => {
+                    Swal.fire({
+                        title: 'Erreur !',
+                        text: event.message || 'Une erreur est survenue.',
+                        icon: 'error',
+                        confirmButtonColor: '#d33',
+                        confirmButtonText: 'OK'
+                    });
+                });
+            });
+        </script>
+    @endscript
 </div>
-
-<script>
-    if (!window.__keepOpenDropdownInit) {
-        window.__keepOpenDropdownInit = true;
-
-        document.addEventListener('click', (e) => {
-            if (e.target && e.target.closest && e.target.closest('.keep-open')) {
-                e.stopPropagation();
-            }
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.target && e.target.closest && e.target.closest('.keep-open')) {
-                e.stopPropagation();
-            }
-        });
-    }
-
-    document.addEventListener('livewire:init', function() {
-        // Success - Operation saved
-        Livewire.on('operation-saved', (event) => {
-            Swal.fire({
-                title: 'Succès !',
-                text: event.message || 'Opération enregistrée avec succès.',
-                icon: 'success',
-                confirmButtonColor: '#3085d6',
-                confirmButtonText: 'OK',
-                timer: 3000,
-                timerProgressBar: true
-            });
-        });
-
-        // Error - Operation error
-        Livewire.on('operation-error', (event) => {
-            Swal.fire({
-                title: 'Erreur !',
-                text: event.message || 'Une erreur est survenue.',
-                icon: 'error',
-                confirmButtonColor: '#d33',
-                confirmButtonText: 'OK'
-            });
-        });
-    });
-</script>

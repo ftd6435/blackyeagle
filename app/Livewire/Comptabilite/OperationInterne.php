@@ -13,6 +13,8 @@ class OperationInterne extends Component
 {
     use WithPagination;
 
+    protected $paginationTheme = 'bootstrap';
+
     public $search = '';
     public $perPage = 10;
     public $filterTypeOperation = '';
@@ -23,6 +25,7 @@ class OperationInterne extends Component
 
     // Form Properties
     public $showModal = false;
+    public $showDetailModal = false;
     public $editMode = false;
     public $operationId;
     public $type_operation_id = '';
@@ -30,6 +33,7 @@ class OperationInterne extends Component
     public $payment_method = 'cash';
     public $operation_date;
     public $description = '';
+    public $detailOperation = null;
 
     protected $listeners = [
         //
@@ -242,6 +246,36 @@ class OperationInterne extends Component
     {
         $this->showModal = false;
         $this->resetForm();
+    }
+
+    public function openDetailModal(int $id): void
+    {
+        $this->requirePermission('action.operations_internes.update');
+
+        $operation = OperationInterneModel::with(['typeOperation', 'createdBy', 'updatedBy'])->findOrFail($id);
+
+        $this->detailOperation = [
+            'id' => $operation->id,
+            'reference' => $operation->reference,
+            'operation_date' => $operation->operation_date?->format('Y-m-d'),
+            'amount' => (float) $operation->amount,
+            'payment_method' => $operation->payment_method,
+            'type_name' => $operation->typeOperation?->name,
+            'type_nature' => $operation->typeOperation?->nature,
+            'description' => $operation->description,
+            'created_at' => $operation->created_at?->format('Y-m-d H:i:s'),
+            'updated_at' => $operation->updated_at?->format('Y-m-d H:i:s'),
+            'created_by' => $operation->createdBy?->name,
+            'updated_by' => $operation->updatedBy?->name,
+        ];
+
+        $this->showDetailModal = true;
+    }
+
+    public function closeDetailModal(): void
+    {
+        $this->showDetailModal = false;
+        $this->detailOperation = null;
     }
 
     private function resetForm()

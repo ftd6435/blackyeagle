@@ -14,6 +14,8 @@ class OperationClient extends Component
 {
     use WithPagination;
 
+    protected $paginationTheme = 'bootstrap';
+
     public $search = '';
     public $perPage = 10;
     public $filterTypeOperation = '';
@@ -24,6 +26,7 @@ class OperationClient extends Component
 
     // Form Properties
     public $showModal = false;
+    public $showDetailModal = false;
     public $editMode = false;
     public $operationId;
     public $client_id = '';
@@ -33,6 +36,7 @@ class OperationClient extends Component
     public $payment_method = 'cash';
     public $operation_date;
     public $description = '';
+    public $detailOperation = null;
 
     protected $listeners = [
         //
@@ -254,6 +258,38 @@ class OperationClient extends Component
     {
         $this->showModal = false;
         $this->resetForm();
+    }
+
+    public function openDetailModal(int $id): void
+    {
+        $this->requirePermission('action.operations_clients.update');
+
+        $operation = OperationClientModel::with(['client', 'typeOperation', 'createdBy', 'updatedBy'])->findOrFail($id);
+
+        $this->detailOperation = [
+            'id' => $operation->id,
+            'reference' => $operation->reference,
+            'operation_date' => $operation->operation_date?->format('Y-m-d'),
+            'amount' => (float) $operation->amount,
+            'payment_method' => $operation->payment_method,
+            'description' => $operation->description,
+            'client_name' => $operation->client ? ($operation->client->first_name . ' ' . $operation->client->last_name) : null,
+            'client_code' => $operation->client?->code,
+            'type_name' => $operation->typeOperation?->name,
+            'type_nature' => $operation->typeOperation?->nature,
+            'created_at' => $operation->created_at?->format('Y-m-d H:i:s'),
+            'updated_at' => $operation->updated_at?->format('Y-m-d H:i:s'),
+            'created_by' => $operation->createdBy?->name,
+            'updated_by' => $operation->updatedBy?->name,
+        ];
+
+        $this->showDetailModal = true;
+    }
+
+    public function closeDetailModal(): void
+    {
+        $this->showDetailModal = false;
+        $this->detailOperation = null;
     }
 
     private function resetForm()
