@@ -107,6 +107,10 @@
                 </div>
                 <div class="col-lg-6">
                     <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                        <button type="button" class="btn btn-outline-dark px-3 no-print" onclick="window.print()"
+                            data-bs-toggle="tooltip" title="Imprimer">
+                            <i class="fas fa-print me-2"></i>Imprimer
+                        </button>
                         <button class="btn btn-outline-secondary px-3" wire:click="resetFilters"
                             data-bs-toggle="tooltip" title="Réinitialiser les filtres">
                             <i class="fas fa-sync-alt me-2"></i>Réinitialiser
@@ -182,123 +186,194 @@
 
             <!-- Table -->
             @if ($operations->count() > 0)
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th width="10%">Date</th>
-                                <th width="12%">Référence</th>
-                                <th width="16%">Client</th>
-                                <th width="15%">Type</th>
-                                <th width="12%" class="text-end">Montant</th>
-                                <th width="10%">Mode</th>
-                                <th width="15%">Description</th>
-                                <th width="10%" class="text-center">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($operations as $operation)
-                                <tr wire:key="operation-{{ $operation->id }}">
-                                    <td>
-                                        <small class="text-muted">
-                                            {{ $operation->operation_date->format('d/m/Y') }}
-                                        </small>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary">
-                                            {{ $operation->reference }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <div class="d-flex align-items-center">
-                                            <div>
-                                                <div class="fw-semibold">
-                                                    {{ $operation->client->first_name }}
-                                                    {{ $operation->client->last_name }}
-                                                </div>
-                                                <small class="text-muted">{{ $operation->client->code }}</small>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        @if ($operation->typeOperation->nature === 1)
-                                            <span class="badge bg-success-subtle text-success border border-success">
-                                                <i
-                                                    class="fas fa-arrow-down me-1"></i>{{ $operation->typeOperation->name }}
-                                            </span>
-                                        @else
-                                            <span class="badge bg-danger-subtle text-danger border border-danger">
-                                                <i
-                                                    class="fas fa-arrow-up me-1"></i>{{ $operation->typeOperation->name }}
-                                            </span>
-                                        @endif
-                                    </td>
-                                    <td class="text-end">
-                                        <span
-                                            class="fw-bold {{ $operation->typeOperation->nature === 1 ? 'text-success' : 'text-danger' }}">
-                                            {{ $operation->typeOperation->nature === 1 ? '+' : '-' }}
-                                            {{ number_format($operation->amount, 0, ',', ' ') }} GNF
-                                        </span>
-                                    </td>
-                                    <td>
-                                        @php
-                                            $methodColors = [
-                                                'cash' => 'success',
-                                                'bank_transfer' => 'primary',
-                                                'mobile_money' => 'info',
-                                                'check' => 'warning',
-                                                'other' => 'secondary',
-                                            ];
-                                            $methodLabels = [
-                                                'cash' => 'Espèces',
-                                                'bank_transfer' => 'Virement',
-                                                'mobile_money' => 'Mobile Money',
-                                                'check' => 'Chèque',
-                                                'other' => 'Autre',
-                                            ];
-                                        @endphp
-                                        <span
-                                            class="badge bg-{{ $methodColors[$operation->payment_method] ?? 'secondary' }}">
-                                            {{ $methodLabels[$operation->payment_method] ?? $operation->payment_method }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <small class="text-muted">
-                                            {{ $operation->description ? Str::limit($operation->description, 30) : 'Aucune description' }}
-                                        </small>
-                                    </td>
-                                    <td>
-                                        <div class="btn-group" role="group">
-                                            <button class="btn btn-sm btn-outline-secondary"
-                                                wire:click="openDetailModal({{ $operation->id }})"
-                                                data-bs-toggle="tooltip" title="Voir détails">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
-                                            <button class="btn btn-sm btn-outline-primary"
-                                                wire:click="openEditModal({{ $operation->id }})" data-bs-toggle="tooltip"
-                                                title="Modifier">
-                                                <i class="fas fa-edit"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Pagination -->
-                @if ($operations->hasPages())
-                    <div class="d-flex justify-content-between align-items-center mt-3">
-                        <div class="text-muted small">
-                            Affichage de {{ $operations->firstItem() ?? 0 }} à
-                            {{ $operations->lastItem() ?? 0 }} sur {{ $operations->total() }} opérations
+                <div id="operation-client-print-area">
+                    <div class="print-only mb-3">
+                        @php
+                            $methodLabels = [
+                                'cash' => 'Espèces',
+                                'bank_transfer' => 'Virement',
+                                'mobile_money' => 'Mobile Money',
+                                'check' => 'Chèque',
+                                'other' => 'Autre',
+                            ];
+                            $selectedType = $filterTypeOperation
+                                ? $typeOperations->firstWhere('id', (int) $filterTypeOperation)
+                                : null;
+                            $selectedMethod = $filterPaymentMethod
+                                ? $methodLabels[$filterPaymentMethod] ?? $filterPaymentMethod
+                                : null;
+                            $dateRangeLabel =
+                                $dateFilter === 'custom'
+                                    ? trim(($filterDateFrom ?: '') . ' → ' . ($filterDateTo ?: ''))
+                                    : $dateFilter;
+                        @endphp
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="{{ asset('images/logo.png') }}" alt="Logo" class="print-logo">
+                                <div>
+                                    <div class="print-title">{{ config('app.name') }}</div>
+                                    <div class="print-subtitle">Opérations Clients — Liste</div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="print-meta">Imprimé le: {{ now()->format('d/m/Y H:i') }}</div>
+                                <div class="print-meta">Période: {{ $dateRangeLabel ?: '—' }}</div>
+                            </div>
                         </div>
-                        <div>
-                            {{ $operations->links(data: ['scrollTo' => false]) }}
+                        <div class="mt-2 print-filters">
+                            <span>Recherche: <strong>{{ $search ?: '—' }}</strong></span>
+                            <span class="mx-2">|</span>
+                            <span>Type: <strong>{{ $selectedType?->name ?? 'Tous' }}</strong></span>
+                            <span class="mx-2">|</span>
+                            <span>Mode: <strong>{{ $selectedMethod ?? 'Tous' }}</strong></span>
                         </div>
                     </div>
-                @endif
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="10%">Date</th>
+                                    <th width="12%">Référence</th>
+                                    <th width="16%">Client</th>
+                                    <th width="15%">Type</th>
+                                    <th width="12%" class="text-end">Montant</th>
+                                    <th width="10%">Mode</th>
+                                    <th width="15%">Description</th>
+                                    <th width="10%" class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($operations as $operation)
+                                    <tr wire:key="operation-{{ $operation->id }}">
+                                        <td>
+                                            <small class="text-muted">
+                                                {{ $operation->operation_date->format('d/m/Y') }}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <span
+                                                class="badge bg-secondary-subtle text-secondary border border-secondary">
+                                                {{ $operation->reference }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div>
+                                                    <div class="fw-semibold">
+                                                        {{ $operation->client->first_name }}
+                                                        {{ $operation->client->last_name }}
+                                                    </div>
+                                                    <small class="text-muted">{{ $operation->client->code }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            @if ($operation->typeOperation->nature === 1)
+                                                <span
+                                                    class="badge bg-success-subtle text-success border border-success">
+                                                    <i
+                                                        class="fas fa-arrow-down me-1"></i>{{ $operation->typeOperation->name }}
+                                                </span>
+                                            @else
+                                                <span class="badge bg-danger-subtle text-danger border border-danger">
+                                                    <i
+                                                        class="fas fa-arrow-up me-1"></i>{{ $operation->typeOperation->name }}
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end">
+                                            <span
+                                                class="fw-bold {{ $operation->typeOperation->nature === 1 ? 'text-success' : 'text-danger' }}">
+                                                {{ $operation->typeOperation->nature === 1 ? '+' : '-' }}
+                                                {{ number_format($operation->amount, 0, ',', ' ') }} GNF
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @php
+                                                $methodColors = [
+                                                    'cash' => 'success',
+                                                    'bank_transfer' => 'primary',
+                                                    'mobile_money' => 'info',
+                                                    'check' => 'warning',
+                                                    'other' => 'secondary',
+                                                ];
+                                                $methodLabels = [
+                                                    'cash' => 'Espèces',
+                                                    'bank_transfer' => 'Virement',
+                                                    'mobile_money' => 'Mobile Money',
+                                                    'check' => 'Chèque',
+                                                    'other' => 'Autre',
+                                                ];
+                                            @endphp
+                                            <span
+                                                class="badge bg-{{ $methodColors[$operation->payment_method] ?? 'secondary' }}">
+                                                {{ $methodLabels[$operation->payment_method] ?? $operation->payment_method }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">
+                                                {{ $operation->description ? Str::limit($operation->description, 120) : 'Aucune description' }}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group" role="group">
+                                                <button class="btn btn-sm btn-outline-secondary"
+                                                    wire:click="openDetailModal({{ $operation->id }})"
+                                                    data-bs-toggle="tooltip" title="Voir détails">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-primary"
+                                                    wire:click="openEditModal({{ $operation->id }})"
+                                                    data-bs-toggle="tooltip" title="Modifier">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    @if ($operations->hasPages())
+                        <div class="d-flex justify-content-between align-items-center mt-3 no-print">
+                            <div class="text-muted small">
+                                Affichage de {{ $operations->firstItem() ?? 0 }} à
+                                {{ $operations->lastItem() ?? 0 }} sur {{ $operations->total() }} opérations
+                            </div>
+                            <div>
+                                {{ $operations->links(data: ['scrollTo' => false]) }}
+                            </div>
+                        </div>
+                    @endif
+
+                    <div class="print-only mt-3">
+                        <div class="print-stats">
+                            <div class="print-stat">
+                                <div class="label">Total opérations</div>
+                                <div class="value">
+                                    {{ number_format((float) ($stats['total_operations'] ?? 0), 0, ',', ' ') }}</div>
+                            </div>
+                            <div class="print-stat">
+                                <div class="label">Entrées</div>
+                                <div class="value">
+                                    {{ number_format((float) ($stats['total_entries'] ?? 0), 0, ',', ' ') }} GNF</div>
+                            </div>
+                            <div class="print-stat">
+                                <div class="label">Sorties</div>
+                                <div class="value">
+                                    {{ number_format((float) ($stats['total_exits'] ?? 0), 0, ',', ' ') }} GNF</div>
+                            </div>
+                            <div class="print-stat">
+                                <div class="label">Solde</div>
+                                <div class="value">{{ number_format((float) ($stats['balance'] ?? 0), 0, ',', ' ') }}
+                                    GNF</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             @else
                 <!-- Empty State -->
                 <div class="text-center py-5">
@@ -324,8 +399,8 @@
     </div>
 
     <!-- Modal -->
-    <div x-data="{ open: @entangle('showModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
-        class="modal fade" :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+    <div x-data="{ open: @entangle('showModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms class="modal fade"
+        :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
         @keydown.escape.window="open && $wire.closeModal()">
         <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
             x-transition:enter-start="opacity-0 translate-y-2 scale-95"
@@ -371,7 +446,8 @@
                                                 <span class="input-group-text bg-white">
                                                     <i class="fas fa-search text-muted"></i>
                                                 </span>
-                                                <input type="search" class="form-control" placeholder="Rechercher..."
+                                                <input type="search" class="form-control"
+                                                    placeholder="Rechercher..."
                                                     wire:model.live.debounce.300ms="clientSearch">
                                             </div>
                                         </div>
@@ -518,8 +594,8 @@
         </div>
     </div>
 
-    <div x-data="{ open: @entangle('showDetailModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
-        class="modal fade" :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+    <div x-data="{ open: @entangle('showDetailModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms class="modal fade"
+        :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
         @keydown.escape.window="open && $wire.closeDetailModal()">
         <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
             x-transition:enter-start="opacity-0 translate-y-2 scale-95"
@@ -680,6 +756,124 @@
         .client-select-list {
             max-height: 260px;
             overflow-y: auto;
+        }
+
+        .print-only {
+            display: none;
+        }
+
+        .print-logo {
+            height: 34px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .print-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .print-stat {
+            border: 1px solid rgba(17, 24, 39, 0.12);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .print-stat .label {
+            font-size: 10px;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 4px;
+        }
+
+        .print-stat .value {
+            font-size: 12px;
+            font-weight: 800;
+            color: #111827;
+        }
+
+        @media print {
+            @page {
+                margin: 8mm;
+            }
+
+            body * {
+                visibility: hidden !important;
+            }
+
+            #operation-client-print-area,
+            #operation-client-print-area * {
+                visibility: visible !important;
+            }
+
+            #operation-client-print-area {
+                position: fixed !important;
+                left: 0;
+                top: 0;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            .print-title {
+                font-size: 16px;
+                font-weight: 800;
+            }
+
+            .print-subtitle {
+                font-size: 12px;
+                color: #111827;
+                font-weight: 600;
+            }
+
+            .print-meta,
+            .print-filters {
+                font-size: 10.5px;
+                color: #374151;
+            }
+
+            #operation-client-print-area table th:last-child,
+            #operation-client-print-area table td:last-child {
+                display: none !important;
+            }
+
+            #operation-client-print-area .table-responsive {
+                overflow: visible !important;
+            }
+
+            table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+            }
+
+            table th,
+            table td {
+                border: 1px solid #e5e7eb !important;
+                padding: 6px 8px !important;
+                vertical-align: top !important;
+                font-size: 10.5px !important;
+            }
+
+            thead th {
+                background: #f3f4f6 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .badge {
+                border: 1px solid #d1d5db !important;
+            }
         }
     </style>
 
