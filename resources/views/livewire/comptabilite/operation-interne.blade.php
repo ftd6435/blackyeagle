@@ -301,7 +301,7 @@
                                         </td>
                                         <td>
                                             <small class="text-muted">
-                                                {{ $operation->description ? Str::limit($operation->description, 120) : 'Aucune description' }}
+                                                {{ $operation->description ? Str::limit($operation->description, 30) : 'Aucune description' }}
                                             </small>
                                         </td>
                                         <td>
