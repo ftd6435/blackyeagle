@@ -259,262 +259,260 @@
     </div>
 
     <!-- Create/Edit Category Modal -->
-    <div x-data="{ open: @entangle('showModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
-        class="modal fade" :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+    <div x-data="{ open: @entangle('showModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms class="modal fade"
+        :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
         @keydown.escape.window="open && $wire.closeModal()">
-        <div class="modal-dialog modal-dialog-centered modal-lg"
-            x-transition:enter="transition ease-out duration-200"
+        <div class="modal-dialog modal-dialog-centered modal-lg" x-transition:enter="transition ease-out duration-200"
             x-transition:enter-start="opacity-0 translate-y-2 scale-95"
             x-transition:enter-end="opacity-100 translate-y-0 scale-100"
             x-transition:leave="transition ease-in duration-150"
             x-transition:leave-start="opacity-100 translate-y-0 scale-100"
             x-transition:leave-end="opacity-0 translate-y-2 scale-95">
-                <div class="modal-content border-0 shadow-lg app-modal-content">
-                    <div class="modal-header border-0 app-modal-header">
-                        <h5 class="modal-title fw-bold">
-                            <i class="fas {{ $editMode ? 'fa-edit' : 'fa-plus-circle' }} text-primary me-2"></i>
-                            {{ $editMode ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}
-                        </h5>
-                        <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
-                    </div>
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas {{ $editMode ? 'fa-edit' : 'fa-plus-circle' }} text-primary me-2"></i>
+                        {{ $editMode ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
+                </div>
 
-                    <div class="modal-body px-4 py-4 app-modal-body">
-                        <form wire:submit.prevent="save">
+                <div class="modal-body px-4 py-4 app-modal-body">
+                    <form wire:submit.prevent="save">
+                        <div class="row g-3">
+                            <!-- Name Field -->
+                            <div class="col-md-8">
+                                <label class="form-label fw-semibold">
+                                    Nom de la catégorie <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-tag"></i>
+                                    </span>
+                                    <input type="text" class="form-control @error('name') is-invalid @enderror"
+                                        wire:model="name" placeholder="Ex: Prospect...">
+                                </div>
+                                @error('name')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Level Field -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">
+                                    Niveau <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-layer-group"></i>
+                                    </span>
+                                    <input type="number" class="form-control @error('level') is-invalid @enderror"
+                                        wire:model="level" min="1" max="10">
+                                </div>
+                                @error('level')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                                <small class="text-muted">1 = Niveau supérieur</small>
+                            </div>
+
+                            <!-- Description Field -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Description</label>
+                                <div class="input-group">
+                                    <span class="input-group-text align-items-start pt-2">
+                                        <i class="fas fa-align-left"></i>
+                                    </span>
+                                    <textarea class="form-control @error('description') is-invalid @enderror" wire:model="description" rows="3"
+                                        placeholder="Description de la catégorie (optionnel)"></textarea>
+                                </div>
+                                @error('description')
+                                    <div class="text-danger small mt-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                    </div>
+                                @enderror
+                                <div class="d-flex justify-content-between mt-1">
+                                    <small class="text-muted">Décrivez brièvement cette catégorie</small>
+                                    <small class="text-muted">{{ strlen($description) }}/500</small>
+                                </div>
+                            </div>
+
+                            <!-- Info Alert -->
+                            <div class="col-12">
+                                <div class="alert alert-info mb-0">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Astuce:</strong> Les catégories de niveau 1 sont les principales,
+                                    niveau 2 pour les sous-catégories, etc.
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer border-0 app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" wire:click="closeModal">
+                        <i class="fas fa-times me-1"></i> Annuler
+                    </button>
+                    <button type="button" class="btn app-modal-primary-btn" wire:click="save"
+                        wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="save">
+                            <i class="fas {{ $editMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
+                            {{ $editMode ? 'Enregistrer' : 'Créer' }}
+                        </span>
+                        <span wire:loading wire:target="save">
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            Enregistrement...
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subcategory Modal -->
+    <div x-data="{ open: @entangle('showSubcategoryModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms class="modal fade"
+        :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
+        @keydown.escape.window="open && $wire.closeSubcategoryModal()">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl"
+            style="max-width: 1200px; width: 95%;" x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
+            <div class="modal-content border-0 shadow-lg app-modal-content">
+                <div class="modal-header border-0 app-modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas fa-sitemap text-primary me-2"></i>
+                        Sous-catégories - {{ $subcategoryCategoryName }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white"
+                        wire:click="closeSubcategoryModal"></button>
+                </div>
+
+                <div class="modal-body px-4 py-4 app-modal-body">
+                    <div class="mb-4">
+                        <form wire:submit.prevent="saveSubcategory">
                             <div class="row g-3">
-                                <!-- Name Field -->
-                                <div class="col-md-8">
+                                <div class="col-md-6">
                                     <label class="form-label fw-semibold">
-                                        Nom de la catégorie <span class="text-danger">*</span>
+                                        Nom de la sous-catégorie <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">
                                         <span class="input-group-text">
                                             <i class="fas fa-tag"></i>
                                         </span>
-                                        <input type="text" class="form-control @error('name') is-invalid @enderror"
-                                            wire:model="name" placeholder="Ex: Prospect...">
+                                        <input type="text"
+                                            class="form-control @error('subcategoryName') is-invalid @enderror"
+                                            wire:model="subcategoryName" placeholder="Ex: VIP, Standard...">
                                     </div>
-                                    @error('name')
+                                    @error('subcategoryName')
                                         <div class="text-danger small mt-1">
                                             <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
                                         </div>
                                     @enderror
                                 </div>
 
-                                <!-- Level Field -->
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold">
-                                        Niveau <span class="text-danger">*</span>
-                                    </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text">
-                                            <i class="fas fa-layer-group"></i>
-                                        </span>
-                                        <input type="number"
-                                            class="form-control @error('level') is-invalid @enderror"
-                                            wire:model="level" min="1" max="10">
-                                    </div>
-                                    @error('level')
-                                        <div class="text-danger small mt-1">
-                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                        </div>
-                                    @enderror
-                                    <small class="text-muted">1 = Niveau supérieur</small>
-                                </div>
-
-                                <!-- Description Field -->
-                                <div class="col-12">
+                                <div class="col-md-6">
                                     <label class="form-label fw-semibold">Description</label>
                                     <div class="input-group">
                                         <span class="input-group-text align-items-start pt-2">
                                             <i class="fas fa-align-left"></i>
                                         </span>
-                                        <textarea class="form-control @error('description') is-invalid @enderror" wire:model="description" rows="3"
-                                            placeholder="Description de la catégorie (optionnel)"></textarea>
+                                        <textarea class="form-control @error('subcategoryDescription') is-invalid @enderror"
+                                            wire:model="subcategoryDescription" rows="2" placeholder="Description (optionnel)"></textarea>
                                     </div>
-                                    @error('description')
+                                    @error('subcategoryDescription')
                                         <div class="text-danger small mt-1">
                                             <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
                                         </div>
                                     @enderror
-                                    <div class="d-flex justify-content-between mt-1">
-                                        <small class="text-muted">Décrivez brièvement cette catégorie</small>
-                                        <small class="text-muted">{{ strlen($description) }}/500</small>
-                                    </div>
-                                </div>
-
-                                <!-- Info Alert -->
-                                <div class="col-12">
-                                    <div class="alert alert-info mb-0">
-                                        <i class="fas fa-info-circle me-2"></i>
-                                        <strong>Astuce:</strong> Les catégories de niveau 1 sont les principales,
-                                        niveau 2 pour les sous-catégories, etc.
-                                    </div>
                                 </div>
                             </div>
                         </form>
                     </div>
 
-                    <div class="modal-footer border-0 app-modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" wire:click="closeModal">
-                            <i class="fas fa-times me-1"></i> Annuler
-                        </button>
-                        <button type="button" class="btn app-modal-primary-btn" wire:click="save"
-                            wire:loading.attr="disabled">
-                            <span wire:loading.remove wire:target="save">
-                                <i class="fas {{ $editMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
-                                {{ $editMode ? 'Enregistrer' : 'Créer' }}
-                            </span>
-                            <span wire:loading wire:target="save">
-                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                                Enregistrement...
-                            </span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+                    <hr>
 
-    <!-- Subcategory Modal -->
-    <div x-data="{ open: @entangle('showSubcategoryModal') }" x-show="open" x-cloak x-transition.opacity.duration.180ms
-        class="modal fade" :class="{ 'show': open }" tabindex="-1" style="background-color: rgba(0,0,0,0.5);"
-        @keydown.escape.window="open && $wire.closeSubcategoryModal()">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl"
-            style="max-width: 1200px; width: 95%;"
-            x-transition:enter="transition ease-out duration-200"
-            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
-            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-            x-transition:leave="transition ease-in duration-150"
-            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-            x-transition:leave-end="opacity-0 translate-y-2 scale-95">
-                <div class="modal-content border-0 shadow-lg app-modal-content">
-                    <div class="modal-header border-0 app-modal-header">
-                        <h5 class="modal-title fw-bold">
-                            <i class="fas fa-sitemap text-primary me-2"></i>
-                            Sous-catégories - {{ $subcategoryCategoryName }}
-                        </h5>
-                        <button type="button" class="btn-close btn-close-white"
-                            wire:click="closeSubcategoryModal"></button>
+                    <h6 class="fw-bold mb-3">Liste des sous-catégories</h6>
 
-                    <div class="modal-body px-4 py-4 app-modal-body">
-                        <div class="mb-4">
-                            <form wire:submit.prevent="saveSubcategory">
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">
-                                            Nom de la sous-catégorie <span class="text-danger">*</span>
-                                        </label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">
-                                                <i class="fas fa-tag"></i>
-                                            </span>
-                                            <input type="text"
-                                                class="form-control @error('subcategoryName') is-invalid @enderror"
-                                                wire:model="subcategoryName" placeholder="Ex: VIP, Standard...">
-                                        </div>
-                                        @error('subcategoryName')
-                                            <div class="text-danger small mt-1">
-                                                <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                            </div>
-                                        @enderror
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Description</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text align-items-start pt-2">
-                                                <i class="fas fa-align-left"></i>
-                                            </span>
-                                            <textarea class="form-control @error('subcategoryDescription') is-invalid @enderror"
-                                                wire:model="subcategoryDescription" rows="2" placeholder="Description (optionnel)"></textarea>
-                                        </div>
-                                        @error('subcategoryDescription')
-                                            <div class="text-danger small mt-1">
-                                                <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
-                                            </div>
-                                        @enderror
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-
-                        <hr>
-
-                        <h6 class="fw-bold mb-3">Liste des sous-catégories</h6>
-
-                        <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
+                    <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Nom</th>
+                                    <th>Description</th>
+                                    <th>Statut</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($subcategoriesForCategory as $subcategory)
                                     <tr>
-                                        <th>Nom</th>
-                                        <th>Description</th>
-                                        <th>Statut</th>
-                                        <th class="text-end">Actions</th>
+                                        <td>{{ $subcategory->name }}</td>
+                                        <td>
+                                            <div class="text-truncate" style="max-width: 300px;"
+                                                title="{{ $subcategory->description }}">
+                                                {{ $subcategory->description ?: '—' }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" role="switch"
+                                                    {{ $subcategory->status ? 'checked' : '' }}
+                                                    wire:click="toggleSubcategoryStatus({{ $subcategory->id }})"
+                                                    style="cursor: pointer;">
+                                                <label class="form-check-label small">
+                                                    <span
+                                                        class="badge {{ $subcategory->status ? 'bg-success' : 'bg-secondary' }}">
+                                                        {{ $subcategory->status ? 'Active' : 'Inactive' }}
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                                wire:click="openSubcategoryEditModal({{ $subcategory->id }})">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                                onclick="confirmSubcategoryDelete({{ $subcategory->id }}, '{{ addslashes($subcategory->name) }}')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse ($subcategoriesForCategory as $subcategory)
-                                        <tr>
-                                            <td>{{ $subcategory->name }}</td>
-                                            <td>
-                                                <div class="text-truncate" style="max-width: 300px;"
-                                                    title="{{ $subcategory->description }}">
-                                                    {{ $subcategory->description ?: '—' }}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <div class="form-check form-switch">
-                                                    <input class="form-check-input" type="checkbox" role="switch"
-                                                        {{ $subcategory->status ? 'checked' : '' }}
-                                                        wire:click="toggleSubcategoryStatus({{ $subcategory->id }})"
-                                                        style="cursor: pointer;">
-                                                    <label class="form-check-label small">
-                                                        <span
-                                                            class="badge {{ $subcategory->status ? 'bg-success' : 'bg-secondary' }}">
-                                                            {{ $subcategory->status ? 'Active' : 'Inactive' }}
-                                                        </span>
-                                                    </label>
-                                                </div>
-                                            </td>
-                                            <td class="text-end">
-                                                <button type="button" class="btn btn-sm btn-outline-primary me-1"
-                                                    wire:click="openSubcategoryEditModal({{ $subcategory->id }})">
-                                                    <i class="fas fa-edit"></i>
-                                                </button>
-                                                <button type="button" class="btn btn-sm btn-outline-danger"
-                                                    onclick="confirmSubcategoryDelete({{ $subcategory->id }}, '{{ addslashes($subcategory->name) }}')">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="4" class="text-center py-3 text-muted">
-                                                Aucune sous-catégorie pour cette catégorie.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="text-center py-3 text-muted">
+                                            Aucune sous-catégorie pour cette catégorie.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
                     </div>
+                </div>
 
-                    <div class="modal-footer border-0 app-modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" wire:click="closeSubcategoryModal">
-                            <i class="fas fa-times me-1"></i> Fermer
-                        </button>
-                        <button type="button" class="btn app-modal-primary-btn" wire:click="saveSubcategory"
-                            wire:loading.attr="disabled">
-                            <span wire:loading.remove wire:target="saveSubcategory">
-                                <i class="fas {{ $subcategoryEditMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
-                                {{ $subcategoryEditMode ? 'Enregistrer' : 'Ajouter' }}
-                            </span>
-                            <span wire:loading wire:target="saveSubcategory">
-                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                                Enregistrement...
-                            </span>
-                        </button>
-                    </div>
+                <div class="modal-footer border-0 app-modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" wire:click="closeSubcategoryModal">
+                        <i class="fas fa-times me-1"></i> Fermer
+                    </button>
+                    <button type="button" class="btn app-modal-primary-btn" wire:click="saveSubcategory"
+                        wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="saveSubcategory">
+                            <i class="fas {{ $subcategoryEditMode ? 'fa-save' : 'fa-plus' }} me-1"></i>
+                            {{ $subcategoryEditMode ? 'Enregistrer' : 'Ajouter' }}
+                        </span>
+                        <span wire:loading wire:target="saveSubcategory">
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            Enregistrement...
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
+    </div>
 </div>

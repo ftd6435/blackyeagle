@@ -270,15 +270,15 @@
     @if ($showModal)
         <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
             <div class="modal-dialog modal-dialog-centered modal-xxl">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header border-0 pb-0">
+                <div class="modal-content border-0 shadow-lg app-modal-content">
+                    <div class="modal-header border-0 app-modal-header">
                         <h5 class="modal-title fw-bold">
                             <i class="fas fa-user-plus text-primary me-2"></i>Inscrire un nouveau client
                         </h5>
-                        <button type="button" class="btn-close" wire:click="closeModal"></button>
+                        <button type="button" class="btn-close btn-close-white" wire:click="closeModal"></button>
                     </div>
 
-                    <div class="modal-body px-4 py-4">
+                    <div class="modal-body px-4 py-4 app-modal-body">
                         <form wire:submit.prevent="save">
                             <div class="row g-3">
                                 <!-- Client Code -->
@@ -287,7 +287,7 @@
                                         <i class="fas fa-barcode me-2"></i>Code Client
                                     </h6>
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-12 col-lg-8">
                                     <label class="form-label fw-semibold">
                                         Code <span class="text-muted small">(optionnel)</span>
                                     </label>
@@ -307,6 +307,46 @@
                                         <i class="fas fa-info-circle me-1"></i>{{ count($availableCodes) }} code(s)
                                         disponible(s)
                                     </small>
+                                </div>
+
+                                <div class="col-12 col-lg-4">
+                                    <div class="d-flex justify-content-lg-end">
+                                        <div class="client-avatar-uploader" data-avatar-dropzone>
+                                            <input id="inscription-avatar-input" type="file"
+                                                class="d-none @error('avatar') is-invalid @enderror"
+                                                wire:model="avatar" accept="image/*">
+                                            <label for="inscription-avatar-input" class="client-avatar-dropzone">
+                                                <div class="client-avatar-grid"></div>
+                                                <div class="client-avatar-preview">
+                                                    @if ($avatarPreview)
+                                                        <img src="{{ $avatarPreview }}" alt="Avatar">
+                                                    @else
+                                                        <span class="client-avatar-initials">
+                                                            {{ substr($first_name ?: '-', 0, 1) }}{{ substr($last_name ?: '-', 0, 1) }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                <div class="client-avatar-meta">
+                                                    <div class="client-avatar-title">Avatar</div>
+                                                    <div class="client-avatar-subtitle">Glisser-déposer ou cliquer
+                                                    </div>
+                                                    <div class="client-avatar-hint">PNG, JPG — max 2 Mo</div>
+                                                </div>
+                                            </label>
+                                            @if ($avatarPreview)
+                                                <button type="button"
+                                                    class="btn btn-sm btn-outline-danger client-avatar-remove"
+                                                    wire:click="removeAvatar">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    @error('avatar')
+                                        <div class="text-danger small mt-2">
+                                            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+                                        </div>
+                                    @enderror
                                 </div>
 
                                 <!-- Personal Information -->
@@ -465,9 +505,10 @@
                         </form>
                     </div>
 
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="button" class="btn btn-light px-4" wire:click="closeModal">Annuler</button>
-                        <button type="button" class="btn btn-primary px-4" wire:click="save"
+                    <div class="modal-footer border-0 app-modal-footer">
+                        <button type="button" class="btn btn-outline-secondary px-4"
+                            wire:click="closeModal">Annuler</button>
+                        <button type="button" class="btn app-modal-primary-btn px-4" wire:click="save"
                             wire:loading.attr="disabled" wire:target="save">
                             <span wire:loading.remove wire:target="save">
                                 <i class="fas fa-check me-1"></i>Inscrire
@@ -481,4 +522,154 @@
             </div>
         </div>
     @endif
+
+    <style>
+        .client-avatar-uploader {
+            position: relative;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .client-avatar-dropzone {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-radius: 16px;
+            border: 1px dashed rgba(78, 84, 200, 0.35);
+            background: rgba(78, 84, 200, 0.06);
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+
+        .client-avatar-dropzone:hover {
+            border-color: rgba(78, 84, 200, 0.55);
+            box-shadow: 0 10px 22px rgba(17, 24, 39, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .client-avatar-dropzone.is-dragover {
+            border-color: rgba(16, 185, 129, 0.7);
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        .client-avatar-grid {
+            position: absolute;
+            inset: 0;
+            opacity: 0.35;
+            background-image:
+                linear-gradient(to right, rgba(78, 84, 200, 0.10) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(78, 84, 200, 0.10) 1px, transparent 1px);
+            background-size: 16px 16px;
+            pointer-events: none;
+        }
+
+        .client-avatar-preview {
+            position: relative;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: var(--primary-gradient);
+            box-shadow: 0 10px 18px rgba(17, 24, 39, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+        }
+
+        .client-avatar-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .client-avatar-initials {
+            color: #fff;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+        }
+
+        .client-avatar-meta {
+            position: relative;
+            min-width: 0;
+        }
+
+        .client-avatar-title {
+            font-weight: 800;
+            color: var(--text-dark);
+            line-height: 1.1;
+        }
+
+        .client-avatar-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .client-avatar-hint {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-top: 2px;
+        }
+
+        .client-avatar-remove {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.85);
+            border-color: rgba(239, 68, 68, 0.35);
+        }
+    </style>
+
+    @script
+        <script>
+            if (!window.__inscriptionAvatarDropzoneInit) {
+                window.__inscriptionAvatarDropzoneInit = true;
+
+                const resolveDropzone = (target) => target && target.closest ? target.closest('[data-avatar-dropzone]') : null;
+
+                const setDragState = (dropzone, isDragOver) => {
+                    const label = dropzone ? dropzone.querySelector('.client-avatar-dropzone') : null;
+                    if (!label) return;
+                    label.classList.toggle('is-dragover', isDragOver);
+                };
+
+                document.addEventListener('dragover', (e) => {
+                    const dropzone = resolveDropzone(e.target);
+                    if (!dropzone) return;
+                    e.preventDefault();
+                    setDragState(dropzone, true);
+                });
+
+                document.addEventListener('dragleave', (e) => {
+                    const dropzone = resolveDropzone(e.target);
+                    if (!dropzone) return;
+                    setDragState(dropzone, false);
+                });
+
+                document.addEventListener('drop', (e) => {
+                    const dropzone = resolveDropzone(e.target);
+                    if (!dropzone) return;
+                    e.preventDefault();
+                    setDragState(dropzone, false);
+
+                    const input = dropzone.querySelector('input[type="file"]');
+                    if (!input || !e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length < 1) return;
+
+                    const dt = new DataTransfer();
+                    dt.items.add(e.dataTransfer.files[0]);
+                    input.files = dt.files;
+                    input.dispatchEvent(new Event('change', {
+                        bubbles: true
+                    }));
+                });
+            }
+        </script>
+    @endscript
 </div>

@@ -415,7 +415,7 @@ class AchatProduct extends Component
                 'nullable',
                 'string',
                 'max:255',
-                Rule::requiredIf(fn () => (bool) $this->is_old_payment),
+                Rule::requiredIf(fn() => (bool) $this->is_old_payment),
             ],
         ];
 
@@ -638,6 +638,12 @@ class AchatProduct extends Component
 
         // Check if client is currently only assigned to level 1
         $activeCategories = $client->categories()->wherePivot('status', true)->get();
+        $hasActiveLevel3 = $activeCategories->contains(fn($category) => (int) $category->level === 3);
+
+        if ($hasActiveLevel3) {
+            return;
+        }
+
         $isOnlyLevel1 = $activeCategories->count() === 1 && $activeCategories->first()->level === 1;
 
         if ($isOnlyLevel1) {
@@ -901,6 +907,9 @@ class AchatProduct extends Component
         }
 
         $paymentClientOptions = ClientModel::active()
+            ->whereHas('bookings', function ($query) {
+                $query->whereIn('payment_status', ['pending', 'partial']);
+            })
             ->when($this->paymentClientSearch, function ($query) {
                 $term = trim($this->paymentClientSearch);
                 $query->where(function ($q) use ($term) {

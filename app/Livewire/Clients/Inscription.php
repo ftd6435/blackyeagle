@@ -9,11 +9,13 @@ use App\Models\ClientModel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class Inscription extends Component
 {
     use WithPagination;
+    use WithFileUploads;
 
     public $search = '';
     public $perPage = 15;
@@ -32,6 +34,8 @@ class Inscription extends Component
     public $profession = '';
     public $state = 'suivre';
     public $parent_id = null;
+    public $avatar = null;
+    public $avatarPreview = null;
 
     protected $rules = [
         'client_code_id' => 'nullable|exists:client_codes,id',
@@ -46,6 +50,7 @@ class Inscription extends Component
         'profession' => 'nullable|string|max:255',
         'state' => 'required|in:sécuriser,suivre,finaliser',
         'parent_id' => 'nullable|exists:client_models,id',
+        'avatar' => 'nullable|image|max:2048',
     ];
 
     protected $messages = [
@@ -93,9 +98,33 @@ class Inscription extends Component
             'relative_telephone',
             'profession',
             'parent_id',
+            'avatar',
+            'avatarPreview',
         ]);
         $this->state = 'suivre';
         $this->resetErrorBag();
+    }
+
+    public function updatedAvatar(): void
+    {
+        $this->validateOnly('avatar');
+        $this->avatarPreview = $this->avatar?->temporaryUrl();
+    }
+
+    public function removeAvatar(): void
+    {
+        $this->avatar = null;
+        $this->avatarPreview = null;
+        $this->resetValidation('avatar');
+    }
+
+    private function getCategoryLevelFromState(): int
+    {
+        return match ($this->state) {
+            'sécuriser' => 2,
+            'finaliser' => 3,
+            default => 1,
+        };
     }
 
     public function save()
@@ -126,6 +155,7 @@ class Inscription extends Component
 
             $client = ClientModel::create([
                 'code' => $code,
+                'avatar' => null,
                 'first_name' => $this->first_name,
                 'last_name' => $this->last_name,
                 'email' => $this->email,
@@ -141,14 +171,31 @@ class Inscription extends Component
                 'created_by' => Auth::id(),
             ]);
 
-            // Auto-assign category with level 1
-            $levelOneCategory = CategoryModel::where('level', 1)->first();
-            if ($levelOneCategory) {
-                $client->categories()->attach($levelOneCategory->id, [
-                    'status' => true,
-                    'created_by' => Auth::id(),
+            if ($this->avatar) {
+                $path = $this->avatar->store('client-avatars', 'public');
+                $client->update([
+                    'avatar' => 'storage/' . $path,
                 ]);
             }
+
+            $targetCategoryLevel = $this->getCategoryLevelFromState();
+            $targetCategory = CategoryModel::active()
+                ->where('level', $targetCategoryLevel)
+                ->first();
+
+            if (!$targetCategory) {
+                $this->dispatch(
+                    'error',
+                    message: "Aucune categorie active de niveau {$targetCategoryLevel} n'est configuree."
+                );
+                DB::rollBack();
+                return;
+            }
+
+            $client->categories()->attach($targetCategory->id, [
+                'status' => true,
+                'created_by' => Auth::id(),
+            ]);
 
             if ($clientCode !== null) {
                 $clientCode->update([
@@ -168,6 +215,9 @@ class Inscription extends Component
                 'code' => $code,
                 'name' => $this->first_name . ' ' . $this->last_name,
                 'email' => $this->email,
+                'state' => $this->state,
+                'category_level' => $targetCategoryLevel,
+                'category_id' => $targetCategory->id,
             ], $client);
 
             DB::commit();
